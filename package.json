@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"tailwindcss -i resources/css/tailwind.css -o public/css/tailwind.css --minify"},"devDependencies":{"tailwindcss":"3.4.18"}}

@@ -1,0 +1,2 @@
+@props(['name','label','type'=>'text','value'=>'','unit'=>null,'required'=>true,'step'=>null])
+<div class="field"><label for="{{ $name }}">{{ $label }} @if($required)<span class="required">*</span>@endif</label><div class="input-unit"><input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ old($name,$value) }}" @required($required) @if($step)step="{{ $step }}"@endif {{ $attributes }}>@if($unit)<span>{{ $unit }}</span>@endif</div>@error($name)<small class="field-error">{{ $message }}</small>@enderror</div>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true"><testsuites><testsuite name="PostgreSQL integration"><directory>tests/Feature</directory></testsuite></testsuites><php>
+<env name="APP_ENV" value="testing"/><env name="APP_LOCALE" value="id"/><env name="DB_CONNECTION" value="pgsql" force="true"/><env name="DB_DATABASE" value="mulya_sari_test" force="true"/><env name="DB_URL" value="" force="true"/><env name="BCRYPT_ROUNDS" value="4"/><env name="CACHE_STORE" value="array"/><env name="SESSION_DRIVER" value="array"/>
+</php></phpunit>
