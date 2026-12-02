@@ -1,0 +1,33 @@
+FROM php:8.4-apache
+WORKDIR /var/www/html
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    APP_NAME="Persediaan Mulya Sari" \
+    APP_LOCALE=id \
+    APP_FALLBACK_LOCALE=id \
+    DB_CONNECTION=pgsql \
+    SESSION_DRIVER=database \
+    SESSION_ENCRYPT=true \
+    SESSION_SECURE_COOKIE=true \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=sync \
+    LOG_CHANNEL=stderr
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev unzip \
+    && docker-php-ext-install bcmath pdo_pgsql \
+    && rm -rf /var/lib/apt/lists/* \
+    && a2enmod rewrite \
+    && sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /etc/apache2/sites-available/000-default.conf \
+    && echo 'SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on' > /etc/apache2/conf-available/vercel-https.conf \
+    && a2enconf vercel-https \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY . .
+RUN mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction \
+    && php artisan view:cache --no-interaction \
+    && chown -R www-data:www-data bootstrap/cache storage
+
+EXPOSE 80
