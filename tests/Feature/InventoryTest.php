@@ -50,7 +50,7 @@ class InventoryTest extends TestCase
     {
         $this->get('/')->assertRedirect('/masuk');
         $this->post('/masuk', ['email' => 'pemilik@demo.test', 'password' => 'wrong'])->assertSessionHasErrors('email');
-        $this->post('/masuk', ['email' => 'pemilik@demo.test', 'password' => 'DemoMulya2026!'])->assertRedirect('/');
+        $this->post('/masuk', ['email' => 'pemilik@demo.test', 'password' => 'DemoMulia2026!'])->assertRedirect('/');
         $this->get('/')->assertOk()->assertSee('Tepung DEMO');
         foreach (['opening', 'receipt', 'production', 'dispatch', 'adjustment'] as $type) {
             $this->get('/transaksi/'.$type)->assertForbidden();
@@ -62,7 +62,7 @@ class InventoryTest extends TestCase
         $user = $this->user('pemilik');
         $user->is_active = false;
         $user->save();
-        $this->post('/masuk', ['email' => $user->email, 'password' => 'DemoMulya2026!'])->assertSessionHasErrors('email');
+        $this->post('/masuk', ['email' => $user->email, 'password' => 'DemoMulia2026!'])->assertSessionHasErrors('email');
     }
 
     public function test_unique_code_immutable_unit_and_inactive_history(): void
@@ -112,7 +112,7 @@ class InventoryTest extends TestCase
     public function test_csrf_is_enforced(): void
     {
         $this->app['env'] = 'local';
-        $this->post('/masuk', ['email' => 'pemilik@demo.test', 'password' => 'DemoMulya2026!'])->assertStatus(419);
+        $this->post('/masuk', ['email' => 'pemilik@demo.test', 'password' => 'DemoMulia2026!'])->assertStatus(419);
     }
 
     public function test_manual_scenario_and_ledger_reconciliation(): void
@@ -270,8 +270,8 @@ class InventoryTest extends TestCase
         $user = $this->user('persediaan');
         $user->role = 'operator';
         $user->save();
-        $this->post('/masuk', ['email' => $user->email, 'password' => 'DemoMulya2026!'])->assertRedirect('/');
-        $this->get('/')->assertOk()->assertSee('Bahan datang')->assertSee('Roti selesai dibuat')->assertSee('Roti keluar');
+        $this->post('/masuk', ['email' => $user->email, 'password' => 'DemoMulia2026!'])->assertRedirect('/');
+        $this->get('/')->assertOk()->assertSee('Bahan datang')->assertSee('Roti/Pia selesai dibuat')->assertSee('Roti/Pia keluar');
         $this->post('/resep', ['product_id' => $this->bread, 'yield_qty' => 50, 'materials' => [$this->flour => '2']])->assertSessionHasNoErrors()->assertRedirect();
         foreach ([$this->data('receipt', ['item_id' => $this->flour, 'quantity' => '5']), $this->production()] as $entry) {
             $preview = $this->post('/periksa', $entry)->assertOk();

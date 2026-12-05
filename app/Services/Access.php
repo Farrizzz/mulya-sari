@@ -15,7 +15,7 @@ final class Access
         }
 
         if ($user->role === 'owner') {
-            return $action === 'read';
+            return in_array($action, ['read', 'master', 'recipe', 'plan', 'opening', 'receipt', 'production', 'dispatch', 'adjustment', 'debt'], true);
         }
 
         if (! in_array($user->role, self::STAFF_ROLES, true)) {

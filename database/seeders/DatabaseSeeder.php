@@ -14,5 +14,9 @@ class DatabaseSeeder extends Seeder
             ['symbol' => 'liter', 'scale' => 3],
             ['symbol' => 'buah', 'scale' => 0],
         ]);
+
+        if (! app()->environment('testing')) {
+            $this->call(ItemSeeder::class);
+        }
     }
 }

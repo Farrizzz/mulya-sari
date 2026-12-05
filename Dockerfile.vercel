@@ -2,7 +2,7 @@ FROM php:8.4-apache
 WORKDIR /var/www/html
 ENV APP_ENV=production \
     APP_DEBUG=false \
-    APP_NAME="Persediaan Mulya Sari" \
+    APP_NAME="Persediaan Mulia Sari" \
     APP_LOCALE=id \
     APP_FALLBACK_LOCALE=id \
     DB_CONNECTION=pgsql \

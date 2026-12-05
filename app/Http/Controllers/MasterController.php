@@ -28,7 +28,7 @@ class MasterController extends Controller
             $old = $id ? DB::table('items')->where('id', $id)->lockForUpdate()->first() : null;
             $unit = DB::table('units')->find($data['unit_id']);
             if ($data['type'] === 'BREAD' && $unit->symbol !== 'buah') {
-                throw ValidationException::withMessages(['unit_id' => 'Gunakan satuan buah untuk produk roti.']);
+                throw ValidationException::withMessages(['unit_id' => 'Gunakan satuan buah untuk produk roti/pia.']);
             }
             if ($old && ($old->type !== $data['type'] || $old->unit_id != (int) $data['unit_id'])) {
                 throw ValidationException::withMessages(['unit_id' => 'Jenis dan satuan tidak dapat diubah. Buat kode baru.']);
@@ -65,7 +65,7 @@ class MasterController extends Controller
             $items = DB::table('items')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $product = $items[$data['product_id']];
             if ($product->type !== 'BREAD' || ! $product->is_active) {
-                throw ValidationException::withMessages(['product_id' => 'Pilih produk roti aktif.']);
+                throw ValidationException::withMessages(['product_id' => 'Pilih produk roti/pia aktif.']);
             }
             $lines = [];
             foreach ($data['materials'] as $id => $q) {

@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class StockService
 {
-    public const LABELS = ['opening' => 'Stok awal', 'receipt' => 'Bahan datang', 'production' => 'Roti selesai dibuat', 'dispatch' => 'Roti keluar', 'adjustment' => 'Koreksi stok'];
+    public const LABELS = ['opening' => 'Stok awal', 'receipt' => 'Bahan datang', 'production' => 'Roti/Pia selesai dibuat', 'dispatch' => 'Roti/Pia keluar', 'adjustment' => 'Koreksi stok'];
 
     public function balance(int $id): string
     {

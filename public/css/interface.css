@@ -1,27 +1,27 @@
 /* Two-colour bakery print, shared by the sign-in and production screens. */
 :root {
     color-scheme: light;
-    --ink: #222d40;
+    --ink: #0f172a;
     --cover: #20345b;
-    --gold: #f5bd52;
+    --gold: #F6C453;
     --paper: #ffffff;
     --desk: #faf9f5;
-    --rule: #deddd5;
-    --muted: #566174;
-    --wash: #edf1f6;
-    --control-border: #8793a4;
-    --display: Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif;
-    font: 100%/1.5 "Segoe UI", Arial, sans-serif;
+    --rule: #f3f4f6;
+    --muted: #64748b;
+    --wash: #f8fafc;
+    --control-border: #cbd5e1;
+    --display: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+    font: 100%/1.5 "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
     color: var(--ink);
     background: var(--desk);
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--desk); font-family: inherit; }
-a { color: var(--cover); text-underline-offset: .18em; }
-a:hover { text-decoration: underline; }
+:where(a) { color: var(--cover); text-underline-offset: .18em; }
+:where(a):hover { text-decoration: underline; }
 button, input, select { font: inherit; }
 button, summary { cursor: pointer; }
-:focus-visible { outline: 3px solid #345ca5; outline-offset: 3px; }
+:where(:focus-visible) { outline: 3px solid #345ca5; outline-offset: 3px; }
 .skip-link { position: fixed; top: -6rem; left: 1rem; z-index: 3; padding: .75rem; background: white; }
 .skip-link:focus { top: .5rem; }
 .shell { min-height: 100vh; display: flex; }
@@ -43,6 +43,16 @@ button, summary { cursor: pointer; }
 .brand:hover { text-decoration: none; }
 .brand > span:last-child { white-space: nowrap; }
 .brand > .bread-mark { font-size: 21px; }
+.brand-logo {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 3px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+}
 .brand small { display: block; margin-top: 4px; color: #e2e8f1; font: 13px/1.4 "Segoe UI", Arial, sans-serif; letter-spacing: normal; }
 .bread-mark {
     width: 1.78em;
@@ -125,6 +135,30 @@ p { max-width: 76ch; }
 .cover-heading p { color: var(--cover); }
 .cover-heading > div { position: relative; z-index: 1; }
 .cover-stamp { display: grid; place-items: center; flex: none; font-size: clamp(32px, 4vw, 62px); width: 3.4em; aspect-ratio: 1.75; }
+.cover-logo-wrap {
+    width: clamp(92px, 14vw, 176px);
+    height: clamp(92px, 14vw, 176px);
+    aspect-ratio: 1;
+    padding: 10px;
+    border-radius: 22px;
+    background: #ffffff;
+    border: 3px solid var(--cover);
+    box-shadow: 6px 8px 0 var(--cover);
+}
+.stock-logo-wrap {
+    width: clamp(64px, 8vw, 108px);
+    height: clamp(64px, 8vw, 108px);
+    padding: 6px;
+    border-radius: 16px;
+    border-width: 2px;
+    box-shadow: 4px 5px 0 var(--cover);
+}
+.cover-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
 /* A two-ink loaf, with a stippled crust and three scored cuts. */
 .cover-stamp .bread-mark {
     width: 2.85em;
@@ -152,7 +186,7 @@ th { color: var(--cover); background: var(--wash); font-size: 13px; font-weight:
 th, td { padding: 12px 15px; vertical-align: middle; border-block-end: 1px solid var(--rule); }
 td { overflow-wrap: anywhere; }
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #faf8f1; }
+:where(tbody tr):hover { background: #F8FAFC; }
 .stock-panel table :is(th, td):first-child { padding-left: 22px; }
 .stock-panel table :is(th, td):last-child { padding-right: 22px; }
 .stock-panel th:first-child { width: 40%; }
@@ -165,16 +199,16 @@ tbody tr:hover { background: #faf8f1; }
 .cell-sub:is(a) { color: var(--cover); }
 .badge, .step-label { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .neutral { background: var(--wash); color: var(--muted); }
-.step-label { color: var(--cover); background: #ffedc3; }
-.positive { background: #e4f3ea; color: #225a3c; }
-.warning, .shortage { color: #89410c; background: #fff0d7; }
+.step-label { color: #78350f; background: #fef3c7; }
+.positive { background: #ecfdf5; color: #047857; }
+.warning, .shortage { color: #92400e; background: #fffbeb; }
 .shortage { font-weight: 700; }
 .empty { padding: 25px 16px; color: var(--muted); text-align: center; }
 .muted, .footnote, .field small, .field-help { color: var(--muted); }
 .footnote, .panel > .footnote, .field small, .field-help { font-size: 13px; }
 .field { min-width: 0; margin-bottom: 15px; }
 .field label, .recipe-picker label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 650; }
-input:not([type="hidden"]), select { width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--control-border); border-radius: 7px; padding: 9px 12px; color: var(--ink); background: #fdfdfb; font-size: 16px; }
+:where(input:not([type="hidden"]), select) { width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--control-border); border-radius: 7px; padding: 9px 12px; color: var(--ink); background: #fdfdfb; font-size: 16px; }
 .input-unit { display: flex; align-items: center; gap: 9px; }
 .input-unit span { font-size: 14px; color: var(--muted); }
 .field small { display: block; margin-top: 4px; }
@@ -190,15 +224,15 @@ input[aria-invalid="true"] { border-color: #a0342d; }
 .recipe-card .badge { float: right; margin-left: 10px; }
 .recipe-line { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; }
 .recipe-card > p { margin: 8px 0 16px; color: var(--muted); }
-.guide { background: #fcf2d9; border-color: #e8cf96; }
-.recipe-card { border-top: 4px solid var(--gold); }
-.result-panel { border-top: 4px solid var(--cover); }
+.guide { background: #fffbeb; border-color: #fde68a; }
+.recipe-card { border-top: 4px solid #fbbf24; }
+.result-panel { border-top: 4px solid #1e293b; }
 .guide ol, .notice ul { padding-left: 22px; margin: 12px 0; }
 .guide ol { list-style: decimal; }
 .guide li { margin: 8px 0; }
-.notice { margin: 16px 0; padding: 12px 16px; background: #fff3d9; color: #674610; border-inline-start: 4px solid #be872b; font-size: 14px; }
-.notice.success { background: #e9f5ec; color: #24563b; border-color: #548267; }
-.notice.error { background: #fceceb; color: #872e2a; border-color: #a53d37; }
+.notice { margin: 16px 0; padding: 12px 16px; background: #fffbeb; color: #78350f; border-inline-start: 4px solid #f59e0b; font-size: 14px; }
+.notice.success { background: #ecfdf5; color: #065f46; border-color: #10b981; }
+.notice.error { background: #fef2f2; color: #991b1b; border-color: #dc2626; }
 .notice ul { list-style: disc; }
 .notice:last-child { margin-bottom: 0; }
 .result-panel .table-wrap { margin-block: 16px; }
@@ -222,6 +256,7 @@ input[aria-invalid="true"] { border-color: #a0342d; }
     .page-heading { flex-wrap: wrap; margin-bottom: 17px; }
     .cover-heading { flex-wrap: nowrap; }
     .cover-heading .cover-stamp { font-size: 27px; }
+    .cover-heading .stock-logo-wrap { width: 56px; height: 56px; padding: 4px; border-radius: 12px; box-shadow: 3px 4px 0 var(--cover); }
     .inline-form, .recipe-picker { display: grid; gap: 14px; }
     .inline-form .button { margin-top: 0; }
     .table-wrap table { min-width: 490px; }

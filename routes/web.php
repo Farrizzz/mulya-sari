@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DebtController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MasterController;
 use Illuminate\Support\Facades\Route;
@@ -21,4 +22,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/rencana', [InventoryController::class, 'plan'])->name('plan');
     Route::get('/prediksi', [InventoryController::class, 'forecast'])->name('forecast');
     Route::get('/riwayat', [InventoryController::class, 'history'])->name('history');
+    Route::get('/keuangan', [DebtController::class, 'index'])->name('debts.index');
+    Route::get('/keuangan/tambah', [DebtController::class, 'create'])->name('debts.create');
+    Route::post('/keuangan', [DebtController::class, 'store'])->name('debts.store');
+    Route::get('/keuangan/{id}/ubah', [DebtController::class, 'edit'])->whereNumber('id')->name('debts.edit');
+    Route::put('/keuangan/{id}', [DebtController::class, 'update'])->whereNumber('id')->name('debts.update');
+    Route::delete('/keuangan/{id}', [DebtController::class, 'destroy'])->whereNumber('id')->name('debts.destroy');
 });

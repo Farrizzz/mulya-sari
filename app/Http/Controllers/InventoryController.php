@@ -13,6 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryController extends Controller
 {
+    /**
+     * Asumsi konversi satuan produksi: 1 Bal = 20 Buah.
+     * Ubah nilai konstanta ini jika isi buah per bal di lapangan berubah.
+     */
+    public const BUAH_PER_BAL = 20;
+
     public function stock(Request $r, StockService $stock)
     {
         Access::authorize($r->user(), 'read');
@@ -29,20 +35,89 @@ class InventoryController extends Controller
     {
         abort_unless(isset(StockService::LABELS[$type]), 404);
         Access::authorize($r->user(), $type);
+        $isDailyProduction = in_array($type, ['production', 'dispatch'], true);
+        if ($isDailyProduction) {
+            Access::authorize($r->user(), 'production');
+        }
         $recipes = $this->recipes();
         $selected = (int) old('recipe_id', $r->query('recipe_id', $recipes->first()->id ?? 0));
 
-        return view('transaction', ['type' => $type, 'title' => StockService::LABELS[$type], 'items' => $stock->items(), 'recipes' => $recipes, 'selected' => $selected, 'materialIds' => DB::table('recipe_lines')->where('recipe_id', $selected)->pluck('item_id')->all(), 'key' => (string) Str::uuid(), 'originals' => $type === 'adjustment' ? DB::table('stock_transactions')->orderByDesc('id')->get() : collect()]);
+        return view('transaction', [
+            'type' => $type,
+            'isDailyProduction' => $isDailyProduction,
+            'title' => $isDailyProduction ? 'Produksi Harian' : StockService::LABELS[$type],
+            'items' => $stock->items(),
+            'recipes' => $recipes,
+            'selected' => $selected,
+            'materialIds' => DB::table('recipe_lines')->where('recipe_id', $selected)->pluck('item_id')->all(),
+            'key' => (string) Str::uuid(),
+            'dispatchKey' => (string) Str::uuid(),
+            'buahPerBal' => self::BUAH_PER_BAL,
+            'originals' => $type === 'adjustment' ? DB::table('stock_transactions')->orderByDesc('id')->get() : collect(),
+        ]);
     }
 
     public function preview(Request $r, StockService $stock)
     {
-        $data = $stock->input($r->all());
+        $rawInput = $r->all();
+        $dispatchArea = '';
+        $dispatchData = null;
+
+        if (($rawInput['type'] ?? null) === 'production' && $r->has('output_bal')) {
+            Access::authorize($r->user(), 'production');
+            $daily = $r->validate([
+                'output_bal' => 'required|integer|min:1|max:49999999',
+                'dispatch_area' => 'nullable|string|max:450',
+                'dispatch_idempotency_key' => 'nullable|uuid',
+            ]);
+            // Konversi input Jumlah (Bal) menjadi satuan dasar Buah (1 Bal = BUAH_PER_BAL Buah).
+            $rawInput['output'] = (string) ((int) $daily['output_bal'] * self::BUAH_PER_BAL);
+            $dispatchArea = trim((string) ($daily['dispatch_area'] ?? ''));
+            if ($dispatchArea !== '') {
+                Access::authorize($r->user(), 'dispatch');
+            }
+        }
+
+        $data = $stock->input($rawInput);
         $preview = $stock->preview($r->user(), $data);
+
+        if ($data['type'] === 'production' && $dispatchArea !== '') {
+            $dispatchData = $stock->input([
+                'type' => 'dispatch',
+                'idempotency_key' => $r->input('dispatch_idempotency_key') ?: (string) Str::uuid(),
+                'occurred_at' => $data['occurred_at'],
+                'item_id' => $preview['recipe']->product_id,
+                'quantity' => $data['output'],
+                'reason' => 'Pengiriman area: '.$dispatchArea,
+            ]);
+
+            foreach ($preview['lines'] as $line) {
+                if ($line['movement_type'] === 'PRODUCTION_OUTPUT') {
+                    $dispatchItem = clone $line['item'];
+                    $dispatchItem->name = $line['item']->name.' (Kirim: '.$dispatchArea.')';
+                    $dispatchDelta = bcsub('0', bcadd((string) $dispatchData['quantity'], '0', 3), 3);
+                    $afterDispatch = bcadd((string) $line['after'], $dispatchDelta, 3);
+                    $preview['lines'][] = [
+                        'item' => $dispatchItem,
+                        'before' => $line['after'],
+                        'delta' => $dispatchDelta,
+                        'after' => $afterDispatch,
+                        'movement_type' => 'DISPATCH',
+                    ];
+                    break;
+                }
+            }
+        }
+
         $token = (string) Str::uuid();
         // Bound session growth and retain recent tokens so successful confirmations can be retried.
         $pending = collect($r->session()->get('confirmations', []))->filter(fn ($p) => $p['expires'] >= time())->take(-19)->all();
-        $pending[$token] = ['data' => $data, 'expires' => time() + 1800];
+        $pending[$token] = [
+            'data' => $data,
+            'dispatch_data' => $dispatchData,
+            'form_input' => $r->except('_token'),
+            'expires' => time() + 1800,
+        ];
         $r->session()->put('confirmations', $pending);
 
         return view('confirm', compact('preview', 'data', 'token'));
@@ -54,12 +129,21 @@ class InventoryController extends Controller
         $pending = $r->session()->get('confirmations.'.$r->confirmation);
         abort_unless($pending && $pending['expires'] >= time(), 419, 'Konfirmasi kedaluwarsa.');
         try {
+            // Simpan transaksi produksi terlebih dahulu, lalu lanjutkan pengiriman (dispatch) jika area diisi.
             $tx = $stock->post($r->user(), $pending['data']);
+            $dispatchTx = null;
+            if (! empty($pending['dispatch_data'])) {
+                $dispatchTx = $stock->post($r->user(), $pending['dispatch_data']);
+            }
         } catch (ValidationException $e) {
-            return redirect()->route('transaction.form', $pending['data']['type'])->withErrors($e->errors())->withInput($pending['data']);
+            return redirect()->route('transaction.form', $pending['data']['type'])->withErrors($e->errors())->withInput($pending['form_input'] ?? $pending['data']);
         }
 
-        return redirect()->route('transaction.show', $tx->id)->with('success', 'Transaksi berhasil dikonfirmasi. Referensi '.$tx->reference);
+        $message = $dispatchTx
+            ? 'Produksi Harian berhasil dikonfirmasi. Referensi produksi '.$tx->reference.' & pengiriman '.$dispatchTx->reference
+            : 'Transaksi berhasil dikonfirmasi. Referensi '.$tx->reference;
+
+        return redirect()->route('transaction.show', $tx->id)->with('success', $message);
     }
 
     public function show(Request $r, StockService $stock, int $id)

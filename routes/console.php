@@ -12,7 +12,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('akun:buat {email} {nama} {peran=operator} {--koreksi}', function (string $email, string $nama, string $peran): int {
+Artisan::command('akun:buat {email} {nama} {peran=owner} {--koreksi}', function (string $email, string $nama, string $peran): int {
     $email = Str::lower(trim($email));
     $nama = trim($nama);
     $validator = Validator::make(compact('email', 'nama', 'peran'), [
@@ -25,20 +25,15 @@ Artisan::command('akun:buat {email} {nama} {peran=operator} {--koreksi}', functi
 
         return 1;
     }
-    if ($this->option('koreksi') && $peran === 'owner') {
-        $this->error('Izin koreksi hanya tersedia untuk akun petugas.');
-
-        return 1;
-    }
 
     $password = Str::random(24);
     $user = new User(['name' => $nama, 'email' => $email, 'password' => $password]);
     $user->role = $peran === 'owner' ? 'owner' : 'operator';
-    $user->can_adjust = $this->option('koreksi');
+    $user->can_adjust = $peran === 'owner' ? true : (bool) $this->option('koreksi');
     $user->save();
 
     $this->line("Email: {$email}");
     $this->line("Kata sandi: {$password}");
 
     return 0;
-})->purpose('Buat akun petugas dan tampilkan kata sandinya sekali');
+})->purpose('Buat akun pemilik (default) atau petugas dan tampilkan kata sandinya sekali');

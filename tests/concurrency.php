@@ -25,7 +25,7 @@ if (! app()->environment('testing') || DB::getDriverName() !== 'pgsql' || ! str_
     exit(2);
 }
 if (($argv[1] ?? '') === 'worker') {
-    DB::statement("SET application_name = 'mulya-race-worker'");
+    DB::statement("SET application_name = 'mulia-race-worker'");
     $data = json_decode(base64_decode($argv[2]), true, 512, JSON_THROW_ON_ERROR);
     echo "READY\n";
     fflush(STDOUT);
@@ -64,7 +64,7 @@ function race(array $requests, int $itemId): array
         $deadline = microtime(true) + 10;
         $waiting = 0;
         do {
-            $waiting = (int) DB::selectOne("SELECT count(*) AS n FROM pg_stat_activity WHERE application_name='mulya-race-worker' AND wait_event_type='Lock'")->n;
+            $waiting = (int) DB::selectOne("SELECT count(*) AS n FROM pg_stat_activity WHERE application_name='mulia-race-worker' AND wait_event_type='Lock'")->n;
             if ($waiting < 2) {
                 usleep(20000);
             }

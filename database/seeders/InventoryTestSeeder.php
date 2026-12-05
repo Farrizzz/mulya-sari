@@ -19,9 +19,9 @@ class InventoryTestSeeder extends Seeder
         DB::transaction(function (): void {
             $this->call(DatabaseSeeder::class);
             foreach ([['persediaan', 'inventory', false], ['produksi', 'production', false], ['pemilik', 'owner', false], ['korektor', 'inventory', true]] as [$name, $role, $adjust]) {
-                User::firstOrCreate(['email' => $name.'@demo.test'], ['name' => ucfirst($name).' DEMO', 'password' => Hash::make('DemoMulya2026!'), 'role' => $role, 'can_adjust' => $adjust, 'is_active' => true]);
+                User::firstOrCreate(['email' => $name.'@demo.test'], ['name' => ucfirst($name).' DEMO', 'password' => Hash::make('DemoMulia2026!'), 'role' => $role, 'can_adjust' => $adjust, 'is_active' => true]);
             }
-            foreach ([['DEMO-TPG', 'Tepung DEMO', 'RAW_MATERIAL', 'kg'], ['DEMO-RTI', 'Roti DEMO', 'BREAD', 'buah']] as [$code, $name, $type, $symbol]) {
+            foreach ([['DEMO-TPG', 'Tepung DEMO', 'RAW_MATERIAL', 'kg'], ['DEMO-RTI', 'Roti DEMO', 'BREAD', 'buah'], ['DEMO-PIA', 'Pia DEMO', 'BREAD', 'buah']] as [$code, $name, $type, $symbol]) {
                 DB::table('items')->insertOrIgnore(['code' => $code, 'name' => $name, 'type' => $type, 'unit_id' => DB::table('units')->where('symbol', $symbol)->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
             }
             $flour = DB::table('items')->where('code', 'DEMO-TPG')->value('id');

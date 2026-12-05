@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "compro/mulya-sari",
     "type": "project",
-    "description": "Sistem persediaan bahan dan roti Mulya Sari",
+    "description": "Sistem persediaan bahan, roti, dan pia Mulia Sari",
     "keywords": [
         "laravel",
         "framework"
