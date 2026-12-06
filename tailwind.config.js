@@ -5,12 +5,17 @@ export default {
     ],
     theme: {
         extend: {
+            fontFamily: {
+                display: ['Fraunces', 'Georgia', 'serif'],
+                sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            },
             colors: {
                 bakery: {
-                    navy: '#1e293b',
-                    gold: '#fbbf24',
-                    cream: '#fef3c7',
-                    paper: '#faf9f5',
+                    paper: '#FAF8F4',
+                    crust: '#F6C453',
+                    crumb: '#FEF3C7',
+                    navy: '#20345B',
+                    navyDark: '#162440',
                 },
             },
         },

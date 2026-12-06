@@ -1,42 +1,42 @@
 @extends('layout')
 @section('title', 'Barang dan Satuan')
 @section('content')
-<div class="mb-6">
-    <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Barang dan Satuan</h1>
-    <p class="mt-1.5 text-sm text-slate-500">Satu kode unik dan satu satuan dasar untuk setiap bahan baku maupun roti/pia.</p>
+<div class="mb-6 border-b border-stone-200/80 pb-5">
+    <h1 class="font-display text-2xl font-bold tracking-tight text-[#20345B] sm:text-3xl text-balance">Barang dan Satuan</h1>
+    <p class="mt-1.5 text-sm text-slate-600 text-pretty">Satu kode unik dan satu satuan dasar untuk setiap bahan baku maupun roti/pia.</p>
 </div>
 
 <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-    <section class="{{ \App\Services\Access::allows(auth()->user(), 'master') ? 'lg:col-span-7' : 'lg:col-span-12' }} overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+    <section class="{{ \App\Services\Access::allows(auth()->user(), 'master') ? 'lg:col-span-7' : 'lg:col-span-12' }} overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm">
         <div class="flex items-center justify-between gap-3 px-6 py-5">
-            <h2 class="text-xl font-bold text-slate-900">Daftar barang</h2>
-            <span class="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
-                {{ $items->count() }} barang
+            <h2 class="font-display text-lg font-bold text-[#20345B]">Daftar barang</h2>
+            <span class="inline-flex items-center rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
+                {{ $items->count() }}&nbsp;barang
             </span>
         </div>
 
         <div class="overflow-x-auto">
             <table class="min-w-full text-left text-sm">
-                <thead class="border-y border-gray-100 bg-slate-50">
+                <thead class="border-y border-stone-200/80 bg-stone-50/90">
                     <tr>
-                        <th scope="col" class="px-6 py-3 text-xs font-semibold text-slate-500">Barang / kode</th>
-                        <th scope="col" class="px-4 py-3 text-xs font-semibold text-slate-500">Jenis</th>
-                        <th scope="col" class="px-4 py-3 text-xs font-semibold text-slate-500">Satuan</th>
-                        <th scope="col" class="px-6 py-3 text-xs font-semibold text-slate-500">Status</th>
+                        <th scope="col" class="px-6 py-3.5 text-xs font-semibold text-slate-700">Barang / kode</th>
+                        <th scope="col" class="px-4 py-3.5 text-xs font-semibold text-slate-700">Jenis</th>
+                        <th scope="col" class="px-4 py-3.5 text-xs font-semibold text-slate-700">Satuan</th>
+                        <th scope="col" class="px-6 py-3.5 text-xs font-semibold text-slate-700">Status</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 bg-white">
+                <tbody class="divide-y divide-stone-100 bg-white">
                     @forelse($items as $item)
-                        <tr class="transition hover:bg-amber-50/40">
+                        <tr class="transition-colors hover:bg-amber-50/40">
                             <td class="px-6 py-4">
                                 @if(\App\Services\Access::allows(auth()->user(), 'master'))
-                                    <a href="{{ route('masters', ['edit' => $item->id]) }}" class="font-semibold text-slate-900 underline decoration-amber-400 decoration-2 underline-offset-2 hover:text-amber-800">
+                                    <a href="{{ route('masters', ['edit' => $item->id]) }}" class="font-semibold text-[#20345B] underline decoration-[#F6C453] decoration-2 underline-offset-2 transition-colors hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 rounded">
                                         {{ $item->name }}
                                     </a>
                                 @else
                                     <span class="font-semibold text-slate-900">{{ $item->name }}</span>
                                 @endif
-                                <small class="block text-xs text-slate-500">{{ $item->code }}</small>
+                                <small translate="no" class="block text-xs text-slate-500">{{ $item->code }}</small>
                             </td>
                             <td class="whitespace-nowrap px-4 py-4 text-slate-700">
                                 {{ $item->type === 'BREAD' ? 'Roti/Pia' : 'Bahan' }}
@@ -44,9 +44,9 @@
                             <td class="whitespace-nowrap px-4 py-4 text-slate-500">{{ $item->symbol }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 @if($item->is_active)
-                                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Aktif</span>
+                                    <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/15">Aktif</span>
                                 @else
-                                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">Nonaktif</span>
+                                    <span class="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-slate-500">Nonaktif</span>
                                 @endif
                             </td>
                         </tr>
@@ -59,67 +59,70 @@
             </table>
         </div>
 
-        <p class="border-t border-gray-100 bg-slate-50/60 px-6 py-3.5 text-xs text-slate-500">
+        <p class="border-t border-stone-100 bg-stone-50/60 px-6 py-3.5 text-xs text-slate-500">
             Catat berat dalam kg dan volume dalam liter hingga 3 desimal. Untuk satuan buah, gunakan bilangan bulat.
         </p>
     </section>
 
     @if(\App\Services\Access::allows(auth()->user(), 'master'))
-        <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm lg:sticky lg:top-20 lg:col-span-5">
-            <div class="border-b border-gray-100 px-6 py-5">
-                <h2 class="text-xl font-bold text-slate-900">{{ $editing ? 'Ubah barang' : 'Tambah barang' }}</h2>
+        <section class="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm lg:sticky lg:top-20 lg:col-span-5">
+            <div class="border-b border-stone-100 px-6 py-5">
+                <h2 class="font-display text-lg font-bold text-[#20345B]">{{ $editing ? 'Ubah barang' : 'Tambah barang' }}</h2>
             </div>
 
             <form method="post" action="{{ route('masters') }}" class="space-y-4 p-6">
                 @csrf
                 <input type="hidden" name="id" value="{{ $editing->id ?? '' }}">
 
-                <x-field name="code" label="Kode unik" :value="$editing->code ?? ''" placeholder="Contoh: TPG-001 / PIA-001"/>
-                <x-field name="name" label="Nama barang" :value="$editing->name ?? ''" placeholder="Contoh: Tepung Terigu"/>
+                <x-field name="code" label="Kode unik" :value="$editing->code ?? ''" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Contoh: TPG-001 / PIA-001…"/>
+                <x-field name="name" label="Nama barang" :value="$editing->name ?? ''" autocomplete="off" placeholder="Contoh: Tepung Terigu…"/>
 
                 <div class="space-y-1.5">
                     <label for="type" class="block text-sm font-semibold text-slate-800">
-                        Jenis <span class="text-amber-600" aria-hidden="true">*</span>
+                        Jenis <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select id="type" name="type" class="block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30">
+                    <select id="type" name="type" class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
                         @foreach(['RAW_MATERIAL' => 'Bahan baku', 'BREAD' => 'Roti / Pia'] as $v => $label)
                             <option value="{{ $v }}" @selected(old('type', $editing->type ?? '') === $v)>{{ $label }}</option>
                         @endforeach
                     </select>
                     @error('type')
-                        <small class="mt-1 block text-xs font-medium text-red-600">{{ $message }}</small>
+                        <small class="mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>
                     @enderror
                 </div>
 
                 <div class="space-y-1.5">
                     <label for="unit_id" class="block text-sm font-semibold text-slate-800">
-                        Satuan dasar <span class="text-amber-600" aria-hidden="true">*</span>
+                        Satuan dasar <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select id="unit_id" name="unit_id" class="block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30">
+                    <select id="unit_id" name="unit_id" class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
                         @foreach($units as $u)
                             <option value="{{ $u->id }}" @selected(old('unit_id', $editing->unit_id ?? '') == $u->id)>{{ $u->symbol }}</option>
                         @endforeach
                     </select>
+                    @if($editing)
+                        <small class="block text-xs text-slate-500">Jenis dan satuan barang yang sudah terdaftar bersifat tetap.</small>
+                    @endif
                     @error('unit_id')
-                        <small class="mt-1 block text-xs font-medium text-red-600">{{ $message }}</small>
+                        <small class="mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>
                     @enderror
                 </div>
 
                 <div class="space-y-1.5">
                     <label for="is_active" class="block text-sm font-semibold text-slate-800">
-                        Status <span class="text-amber-600" aria-hidden="true">*</span>
+                        Status <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select id="is_active" name="is_active" class="block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30">
+                    <select id="is_active" name="is_active" class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
                         <option value="1" @selected(old('is_active', $editing->is_active ?? 1) == 1)>Aktif</option>
                         <option value="0" @selected(old('is_active', $editing->is_active ?? 1) == 0)>Nonaktif</option>
                     </select>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 pt-2">
-                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-slate-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-800 focus-visible:ring-offset-2">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                         Simpan barang
                     </button>
-                    <a href="{{ route('masters') }}" class="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                    <a href="{{ route('masters') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
                         Form baru
                     </a>
                 </div>

@@ -3,8 +3,8 @@
 @section('content')
 <div class="mb-6 flex items-center justify-between gap-6 rounded-2xl bg-[#F6C453] px-6 py-7 shadow-sm sm:px-10 sm:py-9">
     <div class="min-w-0">
-        <h1 class="text-3xl font-extrabold tracking-tight text-[#20345b] sm:text-5xl">Stok barang</h1>
-        <p class="mt-2 text-sm font-medium text-[#20345b]/90 sm:text-base">
+        <h1 class="font-display text-3xl font-bold tracking-tight text-[#20345B] sm:text-5xl text-balance">Stok barang</h1>
+        <p class="mt-2 text-sm font-medium text-[#20345B]/90 sm:text-base text-pretty">
             Persediaan bahan baku serta roti dan pia yang siap dikirim.
         </p>
     </div>
@@ -13,28 +13,42 @@
 
 @if(\App\Services\Access::allows(auth()->user(), 'master'))
     @if($items->isEmpty())
-        <section class="mb-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
-            <h2 class="text-lg font-bold text-slate-900">Mulai dari barang yang ada</h2>
-            <p class="mt-1.5 max-w-2xl text-sm text-slate-500">
+        <section class="mb-6 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm sm:p-8">
+            <h2 class="font-display text-xl font-bold text-[#20345B]">Mulai dari barang yang ada</h2>
+            <p class="mt-1.5 max-w-2xl text-sm text-slate-600 text-pretty">
                 Daftarkan bahan dan jenis roti/pia, lalu catat jumlah yang tersedia lewat Stok awal.
             </p>
             <a
                 href="{{ route('masters') }}"
-                class="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                class="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
             >
                 Tambah barang pertama
             </a>
         </section>
     @else
-        <nav class="mb-6 flex flex-wrap items-center gap-2.5" aria-label="Catat kegiatan harian">
-            @foreach(['receipt', 'production', 'dispatch'] as $activity)
-                <a
-                    href="{{ route('transaction.form', $activity) }}"
-                    class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50"
-                >
-                    {{ $activity === 'production' ? 'Produksi Harian' : \App\Services\StockService::LABELS[$activity] }}
-                </a>
-            @endforeach
+        <nav class="mb-6 flex flex-wrap items-stretch gap-3" aria-label="Catat kegiatan harian">
+            <a
+                href="{{ route('transaction.form', 'receipt') }}"
+                class="inline-flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
+            >
+                <svg class="h-4 w-4 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-4l-2 3h-4l-2-3H4"/>
+                </svg>
+                <span>{{ \App\Services\StockService::LABELS['receipt'] }}</span>
+            </a>
+
+            <a
+                href="{{ route('transaction.form', 'production') }}"
+                class="inline-flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
+            >
+                <svg class="h-4 w-4 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m6.364-.364l-2.121 2.121M21 12h-3M18.364 18.364l-2.121-2.121M12 21v-3M7.757 16.243l-2.121 2.121M6 12H3m4.757-4.243L5.636 5.636"/>
+                </svg>
+                <span>
+                    Produksi Harian
+                    <small class="ml-1 font-normal text-slate-500">({{ \App\Services\StockService::LABELS['production'] }} · {{ \App\Services\StockService::LABELS['dispatch'] }})</small>
+                </span>
+            </a>
         </nav>
     @endif
 @endif
@@ -42,16 +56,16 @@
 <div class="space-y-6">
     @foreach(['RAW_MATERIAL' => 'Bahan baku', 'BREAD' => 'Roti & Pia jadi'] as $kind => $label)
         @php($stockItems = $items->where('type', $kind))
-        <section class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm" aria-labelledby="stock-{{ $kind }}">
+        <section class="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm" aria-labelledby="stock-{{ $kind }}">
             <div class="flex items-center justify-between gap-3 px-6 py-5">
-                <h2 id="stock-{{ $kind }}" class="text-xl font-bold text-slate-900">{{ $label }}</h2>
-                <span class="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
-                    {{ $stockItems->count() }} barang
+                <h2 id="stock-{{ $kind }}" class="font-display text-xl font-bold text-[#20345B]">{{ $label }}</h2>
+                <span class="inline-flex items-center rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
+                    {{ $stockItems->count() }}&nbsp;barang
                 </span>
             </div>
             <div class="overflow-x-auto">
                 <table aria-labelledby="stock-{{ $kind }}" class="min-w-full text-left text-sm">
-                    <thead class="border-y border-gray-100 bg-slate-50">
+                    <thead class="border-y border-stone-200/80 bg-stone-50/90">
                         <tr>
                             <th scope="col" class="w-2/5 px-6 py-3.5 text-xs font-semibold text-slate-700">Barang</th>
                             <th scope="col" class="w-1/5 px-4 py-3.5 text-xs font-semibold text-slate-700">Status</th>
@@ -59,21 +73,21 @@
                             <th scope="col" class="px-6 py-3.5 text-xs font-semibold text-slate-700">Satuan</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-stone-100">
                         @forelse($stockItems as $item)
-                            <tr class="transition hover:bg-amber-50/40">
+                            <tr class="transition-colors hover:bg-amber-50/40">
                                 <td class="px-6 py-4">
                                     <strong class="block font-semibold text-slate-900">{{ $item->name }}</strong>
-                                    <small class="block text-xs text-slate-500">{{ $item->code }}</small>
+                                    <small translate="no" class="block text-xs text-slate-500">{{ $item->code }}</small>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-4">
                                     @if($item->is_active)
-                                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Aktif</span>
+                                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/15">Aktif</span>
                                     @else
-                                        <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">Nonaktif</span>
+                                        <span class="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-slate-500">Nonaktif</span>
                                     @endif
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-4 text-right text-base font-bold text-slate-900 tabular-nums">
+                                <td class="whitespace-nowrap px-4 py-4 text-right text-base font-bold text-[#20345B] tabular-nums">
                                     {{ number_format($item->balance, $item->scale, ',', '.') }}
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-slate-500">{{ $item->symbol }}</td>
@@ -90,17 +104,19 @@
     @endforeach
 </div>
 
-<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-6 py-4 text-sm shadow-sm">
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white px-6 py-4 text-sm shadow-sm">
     <span class="text-slate-700">Apakah bahan cukup untuk produksi berikutnya?</span>
-    <a href="{{ route('forecast') }}" class="font-semibold text-slate-900 underline decoration-amber-400 decoration-2 underline-offset-4 hover:text-amber-800">Cek prediksi stok</a>
+    <a href="{{ route('forecast') }}" class="font-semibold text-[#20345B] underline decoration-[#F6C453] decoration-2 underline-offset-4 transition-colors hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 rounded">
+        Cek prediksi stok
+    </a>
 </div>
 
 @if($items->isNotEmpty() && \App\Services\Access::allows(auth()->user(), 'master'))
     <p class="mt-4 text-xs text-slate-500">
         Untuk menyiapkan persediaan,
-        <a href="{{ route('masters') }}" class="font-medium text-slate-700 underline underline-offset-2 hover:text-amber-800">daftarkan barang</a>,
-        <a href="{{ route('transaction.form', 'opening') }}" class="font-medium text-slate-700 underline underline-offset-2 hover:text-amber-800">isi stok awal</a>,
-        lalu <a href="{{ route('recipes') }}" class="font-medium text-slate-700 underline underline-offset-2 hover:text-amber-800">buat resep</a>.
+        <a href="{{ route('masters') }}" class="font-medium text-slate-700 underline underline-offset-2 hover:text-[#20345B]">daftarkan barang</a>,
+        <a href="{{ route('transaction.form', 'opening') }}" class="font-medium text-slate-700 underline underline-offset-2 hover:text-[#20345B]">isi stok awal</a>,
+        lalu <a href="{{ route('recipes') }}" class="font-medium text-slate-700 underline underline-offset-2 hover:text-[#20345B]">buat resep</a>.
     </p>
 @endif
 

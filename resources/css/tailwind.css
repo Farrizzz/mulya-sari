@@ -1,3 +1,40 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    a,
+    button,
+    input,
+    select,
+    summary {
+        touch-action: manipulation;
+    }
+
+    select {
+        background-color: #ffffff;
+        color: #1e293b;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+/* Harmonize default Laravel Tailwind pagination with Warm Bakery palette */
+nav[role="navigation"] span[aria-current="page"] > span {
+    background-color: #20345B !important;
+    border-color: #20345B !important;
+    color: #ffffff !important;
+}
