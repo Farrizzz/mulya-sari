@@ -25,7 +25,7 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="space-y-1.5">
                         <label for="type" class="block text-sm font-semibold text-slate-800">Jenis catatan <span class="text-amber-700" aria-hidden="true">*</span></label>
-                        <select id="type" name="type" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                        <select id="type" name="type" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
                             <option value="piutang" @selected(old('type', $debt->type ?? 'piutang') === 'piutang')>Piutang (tagihan ke pengepul)</option>
                             <option value="hutang" @selected(old('type', $debt->type ?? 'piutang') === 'hutang')>Hutang (kewajiban bayar)</option>
                         </select>
@@ -36,7 +36,7 @@
 
                     <div class="space-y-1.5">
                         <label for="status" class="block text-sm font-semibold text-slate-800">Status pelunasan <span class="text-amber-700" aria-hidden="true">*</span></label>
-                        <select id="status" name="status" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                        <select id="status" name="status" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
                             <option value="belum_lunas" @selected(old('status', $debt->status ?? 'belum_lunas') === 'belum_lunas')>Belum lunas</option>
                             <option value="lunas" @selected(old('status', $debt->status ?? 'belum_lunas') === 'lunas')>Lunas</option>
                         </select>
@@ -52,9 +52,9 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-end gap-3 bg-stone-50/70 px-6 py-4 sm:px-7">
-                <a href="{{ route('debts.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">Batal</a>
-                <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+            <div class="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 bg-stone-50/70 px-6 py-4 sm:px-7">
+                <a href="{{ route('debts.index') }}" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">Batal</a>
+                <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                     {{ $debt ? 'Simpan perubahan' : 'Simpan catatan' }}
                 </button>
             </div>

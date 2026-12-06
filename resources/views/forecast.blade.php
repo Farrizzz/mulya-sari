@@ -26,7 +26,7 @@
         <form method="get" action="{{ route('forecast') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
             <div class="space-y-1.5 sm:col-span-5">
                 <label for="recipe_id" class="block text-sm font-semibold text-slate-800">Produk dan versi resep</label>
-                <select name="recipe_id" id="recipe_id" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                <select name="recipe_id" id="recipe_id" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
                     @foreach($recipes as $recipe)
                         <option value="{{ $recipe->id }}" @selected(request('recipe_id') == $recipe->id)>
                             {{ $recipe->name }} · versi {{ $recipe->version }}
@@ -48,13 +48,13 @@
                     value="{{ request('target') }}"
                     aria-describedby="target-help"
                     placeholder="Otomatis dari rata-rata batch…"
-                    class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
+                    class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
                 >
                 <small id="target-help" class="block text-xs text-slate-500">Kosongkan untuk memperkirakan jumlah roti/pia secara otomatis.</small>
             </div>
 
             <div class="sm:col-span-2 sm:pt-[26px]">
-                <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-[#20345B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+                <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-xl bg-[#20345B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                     Hitung prediksi
                 </button>
             </div>

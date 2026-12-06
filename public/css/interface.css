@@ -255,7 +255,7 @@ input[aria-invalid="true"] { border-color: #a0342d; }
     #main-content { padding-top: 15px; }
     .page-heading { flex-wrap: wrap; margin-bottom: 17px; }
     .cover-heading { flex-wrap: nowrap; }
-    .cover-heading .cover-stamp { font-size: 27px; }
+    .cover-stamp, .cover-heading .cover-stamp { font-size: 26px; }
     .cover-heading .stock-logo-wrap { width: 56px; height: 56px; padding: 4px; border-radius: 12px; box-shadow: 3px 4px 0 var(--cover); }
     .inline-form, .recipe-picker { display: grid; gap: 14px; }
     .inline-form .button { margin-top: 0; }
@@ -268,7 +268,8 @@ input[aria-invalid="true"] { border-color: #a0342d; }
     .stock-panel .panel-heading { padding: 15px 12px; }
     .panel .button + .button { margin-inline-start: 0; }
 }
-@media (max-width: 400px) {
+@media (max-width: 380px) {
+    .cover-stamp { font-size: 21px; }
     .cover-heading .cover-stamp { display: none; }
     .stock-panel .badge { padding: 2px 5px; }
 }

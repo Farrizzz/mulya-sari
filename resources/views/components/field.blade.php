@@ -15,7 +15,7 @@
             @required($required)
             @if($step) step="{{ $step }}" @endif
             {{ $attributes->merge([
-                'class' => 'block w-full min-w-0 px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-stone-300 placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none ' . ($unit ? 'rounded-l-xl rounded-r-none border-r-0' : 'rounded-xl') . ($errors->has($name) ? ' border-red-400 bg-red-50/40' : ''),
+                'class' => 'block w-full min-w-0 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-white border border-stone-300 placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none ' . ($unit ? 'rounded-l-xl rounded-r-none border-r-0' : 'rounded-xl') . ($errors->has($name) ? ' border-red-400 bg-red-50/40' : ''),
             ]) }}
         >
         @if($unit)

@@ -36,7 +36,7 @@
             <select
                 name="recipe_id"
                 id="recipe-picker"
-                class="block w-full flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
+                class="block w-full flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm font-medium text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
             >
                 @foreach($recipes as $recipe)
                     <option value="{{ $recipe->id }}" @selected($selected === $recipe->id)>
@@ -44,7 +44,7 @@
                     </option>
                 @endforeach
             </select>
-            <button type="submit" class="inline-flex shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
+            <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full sm:w-auto shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
                 Gunakan resep
             </button>
         </form>
@@ -114,7 +114,7 @@
                                             autocomplete="off"
                                             required
                                             placeholder="0…"
-                                            class="block w-full min-w-0 rounded-l-xl border border-r-0 border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 tabular-nums placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none"
+                                            class="block w-full min-w-0 rounded-l-xl border border-r-0 border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none"
                                         >
                                         <span class="inline-flex items-center rounded-r-xl border border-stone-300 bg-stone-50 px-3.5 text-xs font-semibold text-slate-600 select-none">{{ $item->symbol }}</span>
                                     </div>
@@ -150,7 +150,7 @@
                                 name="item_id"
                                 id="item_id"
                                 required
-                                class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
+                                class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
                             >
                                 <option value="">Pilih barang</option>
                                 @foreach($eligibleItems as $item)
@@ -178,7 +178,7 @@
                                 <select
                                     id="original_id"
                                     name="original_id"
-                                    class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
+                                    class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
                                 >
                                     <option value="">Selisih stok fisik · tanpa transaksi asal</option>
                                     @foreach($originals as $original)
@@ -195,9 +195,9 @@
 
                 <div class="space-y-5 bg-stone-50/70 p-6 sm:p-7">
                     <x-field name="reason" :label="$isDailyProduction ? 'Catatan produksi' : match($type){'receipt'=>'Sumber penerimaan','adjustment'=>'Alasan penyesuaian',default=>'Catatan transaksi'}" maxlength="500" autocomplete="off" placeholder="Tulis keterangan singkat…"/>
-                    <div class="flex flex-wrap items-center justify-end gap-3">
-                        <a href="{{ route('stock') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">Batal</a>
-                        <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+                    <div class="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
+                        <a href="{{ route('stock') }}" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">Batal</a>
+                        <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                             Periksa perubahan saldo
                         </button>
                     </div>

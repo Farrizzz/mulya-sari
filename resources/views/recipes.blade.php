@@ -53,7 +53,7 @@
                     <label for="product_id" class="block text-sm font-semibold text-slate-800">
                         Produk roti/pia <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select name="product_id" id="product_id" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                    <select name="product_id" id="product_id" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
                         @foreach($items->where('type', 'BREAD')->where('is_active', true) as $item)
                             <option value="{{ $item->id }}" @selected(old('product_id') == $item->id)>{{ $item->name }}</option>
                         @endforeach
@@ -88,7 +88,7 @@
                                     inputmode="decimal"
                                     autocomplete="off"
                                     placeholder="0…"
-                                    class="block w-full min-w-0 rounded-l-xl border border-r-0 border-stone-300 bg-white px-3.5 py-2 text-sm text-slate-900 tabular-nums placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none"
+                                    class="block w-full min-w-0 rounded-l-xl border border-r-0 border-stone-300 bg-white px-3.5 py-2 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none"
                                 >
                                 <span class="inline-flex items-center rounded-r-xl border border-stone-300 bg-stone-50 px-3 text-xs font-semibold text-slate-600 select-none">
                                     {{ $item->symbol }}
@@ -102,7 +102,7 @@
                 </div>
 
                 <div class="pt-2">
-                    <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+                    <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                         Simpan versi baru
                     </button>
                 </div>
