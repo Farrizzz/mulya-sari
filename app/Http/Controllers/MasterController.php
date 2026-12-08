@@ -22,6 +22,12 @@ class MasterController extends Controller
     public function save(Request $r)
     {
         Access::authorize($r->user(), 'master');
+        $defaultScales = ['buah' => 0, 'gram' => 3, 'kg' => 3, 'liter' => 3, 'bal' => 0];
+        $rawUnit = $r->input('unit_id');
+        if (is_string($rawUnit) && isset($defaultScales[$rawUnit])) {
+            DB::table('units')->insertOrIgnore(['symbol' => $rawUnit, 'scale' => $defaultScales[$rawUnit]]);
+            $r->merge(['unit_id' => DB::table('units')->where('symbol', $rawUnit)->value('id')]);
+        }
         $id = $r->input('id');
         $data = $r->validate(['id' => 'nullable|integer|exists:items,id', 'code' => ['required', 'regex:/^[A-Z0-9-]+$/', 'max:40', Rule::unique('items')->ignore($id)], 'name' => 'required|string|max:120', 'type' => 'required|in:RAW_MATERIAL,BREAD', 'unit_id' => 'required|integer|exists:units,id', 'is_active' => 'required|boolean']);
         DB::transaction(function () use ($data, $id) {
@@ -45,12 +51,19 @@ class MasterController extends Controller
         return redirect()->route('masters')->with('success', 'Data barang tersimpan.');
     }
 
+    private const RECIPE_UNITS = ['gram', 'kg', 'ml', 'liter', 'bal', 'buah'];
+
     public function recipes(Request $r, StockService $stock)
     {
         Access::authorize($r->user(), 'read');
         $recipes = DB::table('recipes')->join('items', 'items.id', '=', 'recipes.product_id')->select('recipes.*', 'items.name')->orderByDesc('recipes.id')->get();
         foreach ($recipes as $recipe) {
-            $recipe->lines = DB::table('recipe_lines')->join('items', 'items.id', '=', 'recipe_lines.item_id')->join('units', 'units.id', '=', 'items.unit_id')->where('recipe_id', $recipe->id)->get(['items.name', 'quantity', 'symbol']);
+            $recipe->lines = DB::table('recipe_lines')
+                ->join('items', 'items.id', '=', 'recipe_lines.item_id')
+                ->join('units', 'units.id', '=', 'items.unit_id')
+                ->where('recipe_id', $recipe->id)
+                ->selectRaw('items.name, recipe_lines.quantity, COALESCE(recipe_lines.unit, units.symbol) as symbol')
+                ->get();
         }
 
         return view('recipes', ['recipes' => $recipes, 'items' => $stock->items()]);
@@ -59,29 +72,77 @@ class MasterController extends Controller
     public function saveRecipe(Request $r)
     {
         Access::authorize($r->user(), 'recipe');
-        $data = $r->validate(['product_id' => 'required|integer|exists:items,id', 'yield_qty' => 'required|integer|min:1|max:999999999', 'materials' => 'required|array|max:100']);
+        $data = $r->validate([
+            'product_id' => 'required|integer|exists:items,id',
+            'yield_qty' => 'required|integer|min:1|max:999999999',
+            'materials' => 'required|array|max:100',
+        ]);
         DB::transaction(function () use ($r, $data) {
-            $ids = array_merge([$data['product_id']], array_keys(array_filter($data['materials'], fn ($q) => $q !== null && $q !== '')));
+            $filledIds = [];
+            foreach ($data['materials'] as $rawId => $entry) {
+                $qty = is_array($entry) ? ($entry['quantity'] ?? null) : $entry;
+                if ($qty !== null && $qty !== '') {
+                    if (! is_int($rawId) && ! ctype_digit((string) $rawId)) {
+                        throw ValidationException::withMessages(['materials' => 'Pilih bahan baku aktif.']);
+                    }
+                    $filledIds[] = (int) $rawId;
+                }
+            }
+
+            $ids = array_values(array_unique(array_merge([(int) $data['product_id']], $filledIds)));
             $items = DB::table('items')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            $product = $items[$data['product_id']];
-            if ($product->type !== 'BREAD' || ! $product->is_active) {
+            $product = $items[(int) $data['product_id']] ?? null;
+            if (! $product || $product->type !== 'BREAD' || ! $product->is_active) {
                 throw ValidationException::withMessages(['product_id' => 'Pilih produk roti/pia aktif.']);
             }
+
             $lines = [];
-            foreach ($data['materials'] as $id => $q) {
-                if ($q === null || $q === '') {
+            foreach ($data['materials'] as $rawId => $entry) {
+                $isStructured = is_array($entry);
+                $rawQty = $isStructured ? ($entry['quantity'] ?? null) : $entry;
+                if ($rawQty === null || $rawQty === '') {
                     continue;
-                }$item = $items[$id] ?? null;
+                }
+
+                $itemId = (int) $rawId;
+                $item = $items[$itemId] ?? null;
                 if (! $item || ! $item->is_active || $item->type !== 'RAW_MATERIAL') {
                     throw ValidationException::withMessages(['materials' => 'Pilih bahan baku aktif.']);
                 }
-                $scale = DB::table('units')->where('id', $item->unit_id)->value('scale');
-                $lines[] = ['item_id' => $id, 'quantity' => Quantity::parse($q, $scale, 'materials.'.$id)];
+
+                if ($isStructured) {
+                    $unit = isset($entry['unit']) && is_string($entry['unit']) ? trim($entry['unit']) : '';
+                    if (! in_array($unit, self::RECIPE_UNITS, true)) {
+                        throw ValidationException::withMessages(["materials.{$itemId}.unit" => 'Pilih satuan takaran yang valid.']);
+                    }
+                    $scale = $unit === 'buah' ? 0 : 3;
+                    $fieldKey = "materials.{$itemId}.quantity";
+                } else {
+                    $unit = (string) DB::table('units')->where('id', $item->unit_id)->value('symbol');
+                    $scale = (int) DB::table('units')->where('id', $item->unit_id)->value('scale');
+                    $fieldKey = "materials.{$itemId}";
+                }
+
+                $lines[] = [
+                    'item_id' => $itemId,
+                    'quantity' => Quantity::parse($rawQty, $scale, $fieldKey),
+                    'unit' => $unit,
+                ];
             }
+
             if (! $lines) {
                 throw ValidationException::withMessages(['materials' => 'Isi setidaknya satu bahan.']);
             }
-            $id = DB::table('recipes')->insertGetId(['product_id' => $product->id, 'version' => 1 + (int) DB::table('recipes')->where('product_id', $product->id)->max('version'), 'yield_qty' => $data['yield_qty'], 'created_by' => $r->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+
+            $id = DB::table('recipes')->insertGetId([
+                'product_id' => $product->id,
+                'version' => 1 + (int) DB::table('recipes')->where('product_id', $product->id)->max('version'),
+                'yield_qty' => $data['yield_qty'],
+                'created_by' => $r->user()->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             foreach ($lines as $line) {
                 DB::table('recipe_lines')->insert([...$line, 'recipe_id' => $id]);
             }

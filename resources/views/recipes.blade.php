@@ -27,7 +27,7 @@
                         <div class="flex items-center justify-between gap-4 py-2.5">
                             <span class="text-slate-700">{{ $line->name }}</span>
                             <strong class="font-semibold text-slate-900 tabular-nums">
-                                {{ number_format((float) $line->quantity, $line->symbol === 'buah' ? 0 : 3, ',', '.') }}
+                                {{ $line->symbol === 'buah' ? number_format((float) $line->quantity, 0, ',', '.') : rtrim(rtrim(number_format((float) $line->quantity, 3, ',', '.'), '0'), ',') }}
                                 <span class="font-normal text-slate-500">{{ $line->symbol }}</span>
                             </strong>
                         </div>
@@ -53,7 +53,8 @@
                     <label for="product_id" class="block text-sm font-semibold text-slate-800">
                         Produk roti/pia <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select name="product_id" id="product_id" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                    <select name="product_id" id="product_id" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
+                        <option value="" disabled @selected(! old('product_id'))>Pilih produk roti/pia</option>
                         @foreach($items->where('type', 'BREAD')->where('is_active', true) as $item)
                             <option value="{{ $item->id }}" @selected(old('product_id') == $item->id)>{{ $item->name }}</option>
                         @endforeach
@@ -63,7 +64,29 @@
                     @enderror
                 </div>
 
-                <x-field name="yield_qty" label="Hasil acuan" type="number" unit="buah" min="1" step="1" autocomplete="off" placeholder="Contoh: 100…"/>
+                <div class="field space-y-1.5">
+                    <label for="yield_qty" class="block text-sm font-semibold text-slate-800">
+                        Hasil acuan <span class="required text-amber-700" aria-hidden="true">*</span>
+                    </label>
+                    <div class="flex items-center border {{ $errors->has('yield_qty') ? 'border-red-400 bg-red-50/40' : 'border-gray-300 bg-white' }} rounded-md overflow-hidden shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
+                        <input
+                            id="yield_qty"
+                            name="yield_qty"
+                            type="number"
+                            value="{{ old('yield_qty') }}"
+                            required
+                            min="1"
+                            step="1"
+                            autocomplete="off"
+                            placeholder="Contoh: 100…"
+                            class="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 border-0 border-none rounded-none bg-transparent text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none"
+                        >
+                        <span class="self-stretch inline-flex items-center shrink-0 px-3 py-2 bg-gray-50 text-gray-500 text-sm border-l border-gray-300 select-none">buah</span>
+                    </div>
+                    @error('yield_qty')
+                        <small class="field-error mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>
+                    @enderror
+                </div>
 
                 <div class="space-y-3 border-t border-stone-100 pt-4">
                     <div>
@@ -75,25 +98,57 @@
                         <small class="block rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{{ $message }}</small>
                     @enderror
 
+                    @php
+                        $recipeUnits = ['gram', 'kg', 'ml', 'liter', 'bal', 'buah'];
+                    @endphp
+
                     @foreach($items->where('type', 'RAW_MATERIAL')->where('is_active', true) as $item)
+                        @php
+                            $defaultUnit = ($item->symbol ?? '') !== 'bal' && in_array($item->symbol ?? '', $recipeUnits, true)
+                                ? $item->symbol
+                                : 'gram';
+                            $oldMaterial = old('materials.'.$item->id);
+                            $oldQuantity = is_array($oldMaterial) ? ($oldMaterial['quantity'] ?? '') : $oldMaterial;
+                            $selectedUnit = is_array($oldMaterial) && isset($oldMaterial['unit'])
+                                ? $oldMaterial['unit']
+                                : $defaultUnit;
+                            $hasMaterialError = $errors->has('materials.'.$item->id)
+                                || $errors->has('materials.'.$item->id.'.quantity')
+                                || $errors->has('materials.'.$item->id.'.unit');
+                        @endphp
                         <div class="space-y-1">
                             <label for="material-{{ $item->id }}" class="block text-xs font-semibold text-slate-700">
-                                {{ $item->name }} <span class="font-normal text-slate-500">({{ $item->symbol }})</span>
+                                {{ $item->name }}
                             </label>
-                            <div class="flex items-stretch rounded-xl shadow-sm focus-within:ring-2 focus-within:ring-[#F6C453]/45">
+                            <div class="flex items-center border {{ $hasMaterialError ? 'border-red-400 bg-red-50/40' : 'border-gray-300 bg-white' }} rounded-md overflow-hidden shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
                                 <input
                                     id="material-{{ $item->id }}"
-                                    name="materials[{{ $item->id }}]"
-                                    value="{{ old('materials.'.$item->id) }}"
+                                    name="materials[{{ $item->id }}][quantity]"
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value="{{ $oldQuantity }}"
                                     inputmode="decimal"
                                     autocomplete="off"
-                                    placeholder="0…"
-                                    class="block w-full min-w-0 rounded-l-xl border border-r-0 border-stone-300 bg-white px-3.5 py-2 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none"
+                                    placeholder="0..."
+                                    class="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 border-0 border-none rounded-none bg-transparent text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none"
                                 >
-                                <span class="inline-flex items-center rounded-r-xl border border-stone-300 bg-stone-50 px-3 text-xs font-semibold text-slate-600 select-none">
-                                    {{ $item->symbol }}
-                                </span>
+                                <select
+                                    name="materials[{{ $item->id }}][unit]"
+                                    aria-label="Satuan {{ $item->name }}"
+                                    class="self-stretch w-auto shrink-0 cursor-pointer bg-gray-50 border-0 border-l border-gray-300 rounded-none text-gray-700 py-2 px-3 text-sm font-medium focus:ring-0 focus:outline-none focus-visible:outline-none"
+                                >
+                                    @foreach($recipeUnits as $unitOption)
+                                        <option value="{{ $unitOption }}" @selected($selectedUnit === $unitOption)>{{ $unitOption }}</option>
+                                    @endforeach
+                                </select>
                             </div>
+                            @error('materials.'.$item->id.'.quantity')
+                                <small class="mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>
+                            @enderror
+                            @error('materials.'.$item->id.'.unit')
+                                <small class="mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>
+                            @enderror
                             @error('materials.'.$item->id)
                                 <small class="mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>
                             @enderror
@@ -102,7 +157,7 @@
                 </div>
 
                 <div class="pt-2">
-                    <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+                    <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-md bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                         Simpan versi baru
                     </button>
                 </div>

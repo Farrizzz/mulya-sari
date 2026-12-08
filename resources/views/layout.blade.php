@@ -38,7 +38,7 @@
 
         <aside id="app-sidebar" class="sticky top-0 z-30 bg-white text-slate-600 border-b border-stone-200/80 lg:border-b-0 lg:border-r lg:border-stone-200/80 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col">
             <div class="flex items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 lg:border-b lg:border-stone-100 lg:px-6 lg:py-5">
-                <a href="{{ route('stock') }}" class="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/40">
+                <a href="{{ route('stock') }}" class="group flex min-w-0 items-center gap-3 rounded-md no-underline hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/40">
                     <img
                         src="{{ asset('logo.png') }}"
                         onerror="this.onerror=null;this.src='{{ asset('images/logo-mulia-sari.webp') }}';"
@@ -89,7 +89,7 @@
                                     <a
                                         href="{{ route($page) }}"
                                         @if($isActive) aria-current="page" @endif
-                                        class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 lg:rounded-lg lg:py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 {{ $isActive ? 'bg-amber-100 font-semibold text-[#20345B] shadow-[inset_3px_0_0_0_#F59E0B]' : 'font-medium text-slate-600 hover:bg-stone-50 hover:text-slate-900' }}"
+                                        class="flex items-center gap-2.5 rounded-md px-3 py-2.5 lg:py-2 text-sm no-underline hover:no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 {{ $isActive ? 'bg-amber-100 font-semibold text-[#20345B] shadow-[inset_3px_0_0_0_#F59E0B]' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                                     >
                                         <svg class="h-4 w-4 shrink-0 {{ $isActive ? 'text-amber-700' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                             {!! $navIcons[$page] !!}
@@ -116,7 +116,7 @@
                                         <a
                                             href="{{ route('transaction.form', $kind) }}"
                                             @if($isKindActive) aria-current="page" @endif
-                                            class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 lg:rounded-lg lg:py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 {{ $isKindActive ? 'bg-amber-100 font-semibold text-[#20345B] shadow-[inset_3px_0_0_0_#F59E0B]' : 'font-medium text-slate-600 hover:bg-stone-50 hover:text-slate-900' }}"
+                                            class="flex items-center gap-2.5 rounded-md px-3 py-2.5 lg:py-2 text-sm no-underline hover:no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 {{ $isKindActive ? 'bg-amber-100 font-semibold text-[#20345B] shadow-[inset_3px_0_0_0_#F59E0B]' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                                         >
                                             <svg class="h-4 w-4 shrink-0 {{ $isKindActive ? 'text-amber-700' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                                 {!! $navIcons[$kind] ?? '' !!}
@@ -138,7 +138,7 @@
                             <a
                                 href="{{ route('debts.index') }}"
                                 @if($isDebtActive) aria-current="page" @endif
-                                class="flex items-center gap-2.5 rounded-xl px-3 py-2.5 lg:rounded-lg lg:py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 {{ $isDebtActive ? 'bg-amber-100 font-semibold text-[#20345B] shadow-[inset_3px_0_0_0_#F59E0B]' : 'font-medium text-slate-600 hover:bg-stone-50 hover:text-slate-900' }}"
+                                class="flex items-center gap-2.5 rounded-md px-3 py-2.5 lg:py-2 text-sm no-underline hover:no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 {{ $isDebtActive ? 'bg-amber-100 font-semibold text-[#20345B] shadow-[inset_3px_0_0_0_#F59E0B]' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                             >
                                 <svg class="h-4 w-4 shrink-0 {{ $isDebtActive ? 'text-amber-700' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                     {!! $navIcons['debts'] !!}

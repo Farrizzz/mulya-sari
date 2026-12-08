@@ -16,6 +16,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         if (! app()->environment('testing')) {
+            DB::table('units')->insertOrIgnore([
+                ['symbol' => 'gram', 'scale' => 3],
+                ['symbol' => 'bal', 'scale' => 0],
+            ]);
             $this->call(ItemSeeder::class);
         }
     }

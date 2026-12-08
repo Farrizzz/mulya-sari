@@ -17,8 +17,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--desk); font-family: inherit; }
-:where(a) { color: var(--cover); text-underline-offset: .18em; }
-:where(a):hover { text-decoration: underline; }
+:where(a) { color: var(--cover); text-decoration: none; text-underline-offset: .18em; }
 button, input, select { font: inherit; }
 button, summary { cursor: pointer; }
 :where(:focus-visible) { outline: 3px solid #345ca5; outline-offset: 3px; }
@@ -178,7 +177,7 @@ p { max-width: 76ch; }
 .stock-actions { margin-bottom: 24px; }
 .stock-actions .task-links { margin-top: 0; }
 .info-strip { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin: 18px 0; padding: 12px 0; border-block: 1px solid var(--rule); font-size: 14px; }
-.info-strip a, .setup-links a, td a, .guide a { text-decoration: underline; }
+.info-strip a, .setup-links a, .guide a { text-decoration: underline; }
 .setup-links { margin: 10px 0; font-size: 13px; color: var(--muted); }
 .table-wrap { overflow-x: auto; max-width: 100%; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
@@ -209,8 +208,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .field { min-width: 0; margin-bottom: 15px; }
 .field label, .recipe-picker label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 650; }
 :where(input:not([type="hidden"]), select) { width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--control-border); border-radius: 7px; padding: 9px 12px; color: var(--ink); background: #fdfdfb; font-size: 16px; }
-.input-unit { display: flex; align-items: center; gap: 9px; }
-.input-unit span { font-size: 14px; color: var(--muted); }
 .field small { display: block; margin-top: 4px; }
 .field .field-error, .field-error { color: #9c2e2b; }
 input[aria-invalid="true"] { border-color: #a0342d; }

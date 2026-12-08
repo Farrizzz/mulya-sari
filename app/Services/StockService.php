@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class StockService
 {
@@ -233,6 +235,163 @@ class StockService
         }
 
         return ['recipe' => $recipe, 'product' => $product, 'quantity' => $quantity, 'lines' => $result];
+    }
+
+    /**
+     * Prediksi kebutuhan harian Tepung terigu menggunakan endpoint FastAPI XGBoost.
+     *
+     * @return array{
+     *     status: 'ok'|'missing_item'|'offline',
+     *     prediksi_kg: float|null,
+     *     pesan: string|null,
+     *     hari_dalam_minggu: int,
+     *     hari_label: string,
+     *     is_weekend: bool,
+     *     lag_1_hari: float,
+     *     lag_7_hari: float,
+     *     stok_tersedia_kg: float|null,
+     *     kekurangan_kg: float|null,
+     *     endpoint: string,
+     *     error: string|null
+     * }
+     */
+    public function predictFlourWithAi(): array
+    {
+        $dayNames = [
+            0 => 'Senin',
+            1 => 'Selasa',
+            2 => 'Rabu',
+            3 => 'Kamis',
+            4 => 'Jumat',
+            5 => 'Sabtu',
+            6 => 'Minggu',
+        ];
+
+        $hariDalamMinggu = now()->dayOfWeekIso - 1;
+        $endpoint = (string) config('services.ml.predict_url', 'http://127.0.0.1:8000/predict/tepung');
+
+        $flour = DB::table('items')
+            ->join('units', 'units.id', '=', 'items.unit_id')
+            ->where('items.type', 'RAW_MATERIAL')
+            ->where(function ($query): void {
+                $query->whereRaw('LOWER(items.name) = ?', ['tepung terigu'])
+                    ->orWhere('items.code', 'BB-TPG')
+                    ->orWhereRaw('LOWER(items.name) LIKE ?', ['tepung terigu%']);
+            })
+            ->orderByRaw("CASE WHEN LOWER(items.name) = 'tepung terigu' THEN 0 WHEN items.code = 'BB-TPG' THEN 1 ELSE 2 END")
+            ->first(['items.id', 'items.code', 'items.name', 'units.symbol']);
+
+        if (! $flour) {
+            return [
+                'status' => 'missing_item',
+                'prediksi_kg' => null,
+                'pesan' => null,
+                'hari_dalam_minggu' => $hariDalamMinggu,
+                'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
+                'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
+                'lag_1_hari' => 0.0,
+                'lag_7_hari' => 0.0,
+                'stok_tersedia_kg' => null,
+                'kekurangan_kg' => null,
+                'endpoint' => $endpoint,
+                'error' => 'Item bahan baku "Tepung terigu" belum terdaftar di Barang dan Satuan.',
+            ];
+        }
+
+        $lag1Hari = $this->sumFlourConsumptionInKg((int) $flour->id, (string) $flour->symbol, now()->subDay()->toDateString());
+        $lag7Hari = $this->sumFlourConsumptionInKg((int) $flour->id, (string) $flour->symbol, now()->subDays(7)->toDateString());
+
+        $rawBalance = $this->balance((int) $flour->id);
+        $stokTersediaKg = $flour->symbol === 'gram'
+            ? (float) bcdiv($rawBalance, '1000', 3)
+            : (float) $rawBalance;
+
+        try {
+            $response = Http::connectTimeout(2)
+                ->timeout(4)
+                ->acceptJson()
+                ->post($endpoint, [
+                    'hari_dalam_minggu' => $hariDalamMinggu,
+                    'lag_1_hari' => (float) $lag1Hari,
+                    'lag_7_hari' => (float) $lag7Hari,
+                ]);
+
+            if (! $response->successful() || ! is_numeric($response->json('prediksi_kg'))) {
+                return [
+                    'status' => 'offline',
+                    'prediksi_kg' => null,
+                    'pesan' => null,
+                    'hari_dalam_minggu' => $hariDalamMinggu,
+                    'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
+                    'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
+                    'lag_1_hari' => $lag1Hari,
+                    'lag_7_hari' => $lag7Hari,
+                    'stok_tersedia_kg' => $stokTersediaKg,
+                    'kekurangan_kg' => null,
+                    'endpoint' => $endpoint,
+                    'error' => 'Server ML merespons dengan status HTTP '.$response->status().'. Pastikan layanan FastAPI aktif.',
+                ];
+            }
+
+            $prediksiKg = round((float) $response->json('prediksi_kg'), 2);
+            $kekuranganKg = max(0.0, round($prediksiKg - $stokTersediaKg, 2));
+
+            return [
+                'status' => 'ok',
+                'prediksi_kg' => $prediksiKg,
+                'pesan' => is_string($response->json('pesan')) ? $response->json('pesan') : null,
+                'hari_dalam_minggu' => $hariDalamMinggu,
+                'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
+                'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
+                'lag_1_hari' => $lag1Hari,
+                'lag_7_hari' => $lag7Hari,
+                'stok_tersedia_kg' => $stokTersediaKg,
+                'kekurangan_kg' => $kekuranganKg,
+                'endpoint' => $endpoint,
+                'error' => null,
+            ];
+        } catch (Throwable) {
+            return [
+                'status' => 'offline',
+                'prediksi_kg' => null,
+                'pesan' => null,
+                'hari_dalam_minggu' => $hariDalamMinggu,
+                'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
+                'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
+                'lag_1_hari' => $lag1Hari,
+                'lag_7_hari' => $lag7Hari,
+                'stok_tersedia_kg' => $stokTersediaKg,
+                'kekurangan_kg' => null,
+                'endpoint' => $endpoint,
+                'error' => 'Tidak dapat terhubung ke server FastAPI di '.$endpoint.'. Pastikan server Python menyala.',
+            ];
+        }
+    }
+
+    /**
+     * Hitung total pengeluaran Tepung terigu (Buku 2) tepat pada tanggal tertentu dalam satuan kg.
+     */
+    private function sumFlourConsumptionInKg(int $itemId, string $unitSymbol, string $date): float
+    {
+        $rawTotal = DB::table('stock_movements as sm')
+            ->join('stock_transactions as st', 'st.id', '=', 'sm.transaction_id')
+            ->where('sm.item_id', $itemId)
+            ->where('sm.type', 'PRODUCTION_CONSUMPTION')
+            ->where('sm.status', 'POSTED')
+            ->where('st.status', 'POSTED')
+            ->where('st.occurred_at', $date)
+            ->selectRaw('COALESCE(SUM(-sm.quantity_delta), 0) as total_used')
+            ->value('total_used');
+
+        if ($rawTotal === null) {
+            return 0.0;
+        }
+
+        if ($unitSymbol === 'gram') {
+            return (float) bcdiv((string) $rawTotal, '1000', 3);
+        }
+
+        return (float) $rawTotal;
     }
 
     private function fail(string $field, string $message): never

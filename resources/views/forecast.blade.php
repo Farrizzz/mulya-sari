@@ -3,30 +3,109 @@
 @section('content')
 <div class="mb-6 border-b border-stone-200/80 pb-5">
     <h1 class="font-display text-2xl font-bold tracking-tight text-[#20345B] sm:text-3xl text-balance">Prediksi Stok</h1>
-    <p class="mt-1.5 text-sm text-slate-600 text-pretty">Perkirakan kebutuhan bahan untuk satu kali pembuatan roti/pia berikutnya dan lihat bahan yang perlu ditambah.</p>
+    <p class="mt-1.5 text-sm text-slate-600 text-pretty">Prediksi kebutuhan bahan baku utama berbasis Machine Learning (XGBoost) serta simulasi kebutuhan per resep.</p>
 </div>
+
+<section aria-labelledby="ai-forecast-heading" class="mb-6 overflow-hidden rounded-2xl border border-stone-200/80 border-t-4 border-t-[#F6C453] bg-white shadow-sm">
+    <div class="p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex items-center gap-2 rounded-full bg-amber-100/80 px-3 py-1 text-xs font-semibold text-[#20345B]">
+                <svg class="h-3.5 w-3.5 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5"/>
+                </svg>
+                <span>Prediksi AI · XGBoost Engine</span>
+            </div>
+
+            @if(! empty($aiPrediction['hari_label']))
+                <span class="inline-flex items-center gap-1.5 rounded-full {{ ! empty($aiPrediction['is_weekend']) ? 'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-500/25' : 'bg-stone-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
+                    <span>Hari {{ $aiPrediction['hari_label'] }}</span>
+                    @if(! empty($aiPrediction['is_weekend']))
+                        <span>· Pola Ramai Akhir Pekan</span>
+                    @endif
+                </span>
+            @endif
+        </div>
+
+        @if($prediksiKg !== null)
+            <div class="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div class="max-w-2xl">
+                    <h2 id="ai-forecast-heading" class="text-sm font-semibold text-slate-600">
+                        Berdasarkan analisis AI, kebutuhan Tepung Terigu hari ini diprediksi sekitar:
+                    </h2>
+                    <p class="mt-2 font-display text-4xl font-bold tracking-tight text-[#20345B] sm:text-5xl tabular-nums">
+                        {{ number_format((float) $prediksiKg, 2, ',', '.') }}
+                        <span class="text-xl font-semibold text-slate-500 sm:text-2xl">kg</span>
+                    </p>
+                </div>
+
+                @if(($aiPrediction['stok_tersedia_kg'] ?? null) !== null)
+                    <div class="rounded-xl px-4 py-3 text-sm font-semibold {{ ($aiPrediction['kekurangan_kg'] ?? 0) > 0 ? 'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-500/25' : 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/15' }}">
+                        @if(($aiPrediction['kekurangan_kg'] ?? 0) > 0)
+                            Stok tepung saat ini ({{ number_format((float) $aiPrediction['stok_tersedia_kg'], 2, ',', '.') }} kg) perlu ditambah sekitar
+                            <strong class="tabular-nums">{{ number_format((float) $aiPrediction['kekurangan_kg'], 2, ',', '.') }} kg</strong>.
+                        @else
+                            Stok tepung gudang saat ini (<span class="tabular-nums">{{ number_format((float) $aiPrediction['stok_tersedia_kg'], 2, ',', '.') }} kg</span>) mencukupi prediksi hari ini.
+                        @endif
+                    </div>
+                @endif
+            </div>
+        @else
+            <div class="mt-4 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 text-sm text-amber-900">
+                <p id="ai-forecast-heading" class="font-semibold">Prediksi AI belum dapat ditampilkan saat ini</p>
+                <p class="mt-1 text-xs leading-relaxed text-amber-800">
+                    {{ $aiPrediction['error'] ?? 'Pastikan layanan FastAPI Machine Learning berjalan di http://127.0.0.1:8000.' }}
+                </p>
+            </div>
+        @endif
+    </div>
+
+    <div class="grid grid-cols-1 divide-y divide-stone-200/70 border-t border-stone-200/80 bg-[#FAF8F4] text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div class="px-6 py-3.5">
+            <span class="block font-medium text-slate-500">Pemakaian Kemarin (H-1)</span>
+            <strong class="mt-0.5 block text-sm font-bold text-slate-900 tabular-nums">
+                {{ number_format((float) ($aiPrediction['lag_1_hari'] ?? 0), 2, ',', '.') }} kg
+            </strong>
+        </div>
+        <div class="px-6 py-3.5">
+            <span class="block font-medium text-slate-500">Hari yang Sama Minggu Lalu (H-7)</span>
+            <strong class="mt-0.5 block text-sm font-bold text-slate-900 tabular-nums">
+                {{ number_format((float) ($aiPrediction['lag_7_hari'] ?? 0), 2, ',', '.') }} kg
+            </strong>
+        </div>
+        <div class="px-6 py-3.5">
+            <span class="block font-medium text-slate-500">Indeks Hari Model (0=Senin .. 6=Minggu)</span>
+            <strong class="mt-0.5 block text-sm font-bold text-slate-900 tabular-nums">
+                {{ $aiPrediction['hari_dalam_minggu'] ?? (now()->dayOfWeekIso - 1) }} ({{ $aiPrediction['hari_label'] ?? '-' }})
+            </strong>
+        </div>
+    </div>
+</section>
 
 @if($recipes->isEmpty())
     <section class="rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm sm:p-8">
-        <h2 class="font-display text-lg font-bold text-[#20345B]">Belum ada resep untuk dihitung</h2>
+        <h2 class="font-display text-lg font-bold text-[#20345B]">Belum ada resep untuk rincian bahan pendamping</h2>
         <p class="mt-2 max-w-2xl text-sm text-slate-600 text-pretty">
             Tambahkan bahan dan jenis roti/pia di Barang dan Satuan. Lalu buka Resep untuk mengisi takaran bahan dan jumlah roti/pia yang dihasilkan.
         </p>
         <div class="mt-5 flex flex-wrap gap-2.5">
-            <a href="{{ route('masters') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
+            <a href="{{ route('masters') }}" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 no-underline hover:no-underline shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
                 Barang dan Satuan
             </a>
-            <a href="{{ route('recipes') }}" class="inline-flex items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+            <a href="{{ route('recipes') }}" class="inline-flex items-center justify-center rounded-md bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white no-underline hover:no-underline shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                 Resep
             </a>
         </div>
     </section>
 @else
     <section class="mb-6 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm">
+        <div class="mb-4">
+            <h2 class="font-display text-base font-bold text-[#20345B]">Rincian Kebutuhan Bahan per Resep</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Pilih produk dan versi resep untuk melihat kecukupan seluruh bahan pendamping berdasarkan target produksi.</p>
+        </div>
         <form method="get" action="{{ route('forecast') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
             <div class="space-y-1.5 sm:col-span-5">
                 <label for="recipe_id" class="block text-sm font-semibold text-slate-800">Produk dan versi resep</label>
-                <select name="recipe_id" id="recipe_id" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                <select name="recipe_id" id="recipe_id" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
                     @foreach($recipes as $recipe)
                         <option value="{{ $recipe->id }}" @selected(request('recipe_id') == $recipe->id)>
                             {{ $recipe->name }} · versi {{ $recipe->version }}
@@ -48,14 +127,14 @@
                     value="{{ request('target') }}"
                     aria-describedby="target-help"
                     placeholder="Otomatis dari rata-rata batch…"
-                    class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45"
+                    class="block w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45"
                 >
                 <small id="target-help" class="block text-xs text-slate-500">Kosongkan untuk memperkirakan jumlah roti/pia secara otomatis.</small>
             </div>
 
             <div class="sm:col-span-2 sm:pt-[26px]">
-                <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-xl bg-[#20345B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
-                    Hitung prediksi
+                <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-md bg-[#20345B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+                    Hitung rincian
                 </button>
             </div>
         </form>
@@ -63,8 +142,10 @@
 @endif
 
 @if($result)
-    @php($lines = collect($result['lines'])->sortByDesc(fn ($line) => $line['short'] > 0))
-    @php($shortages = $lines->where('short', '>', 0)->count())
+    @php
+        $lines = collect($result['lines'])->sortByDesc(fn ($line) => $line['short'] > 0);
+        $shortages = $lines->where('short', '>', 0)->count();
+    @endphp
     <section class="overflow-hidden rounded-2xl border border-stone-200/80 border-t-4 border-t-[#20345B] bg-white shadow-sm">
         <div class="px-6 py-5">
             <h2 class="font-display text-xl font-bold text-[#20345B]">
@@ -95,7 +176,9 @@
                 </thead>
                 <tbody class="divide-y divide-stone-100 bg-white">
                     @foreach($lines as $line)
-                        @php($scale = $line['item']->scale ?? 3)
+                        @php
+                            $scale = $line['item']->scale ?? 3;
+                        @endphp
                         <tr class="transition-colors hover:bg-amber-50/40">
                             <td class="px-6 py-4 font-semibold text-slate-900">{{ $line['item']->name }}</td>
                             <td class="px-4 py-4 text-right tabular-nums {{ $line['short'] > 0 ? 'font-bold text-amber-800' : 'text-slate-400' }}">

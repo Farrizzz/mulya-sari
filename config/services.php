@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'ml' => [
+        'predict_url' => env('ML_PREDICT_URL', 'http://127.0.0.1:8000/predict/tepung'),
+    ],
+
 ];

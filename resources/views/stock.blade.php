@@ -20,7 +20,7 @@
             </p>
             <a
                 href="{{ route('masters') }}"
-                class="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
+                class="mt-5 inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 no-underline hover:no-underline shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
             >
                 Tambah barang pertama
             </a>
@@ -29,7 +29,7 @@
         <nav class="mb-5 sm:mb-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-stretch sm:gap-3" aria-label="Catat kegiatan harian">
             <a
                 href="{{ route('transaction.form', 'receipt') }}"
-                class="inline-flex min-h-[44px] items-center justify-center sm:justify-start gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 sm:px-4 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
+                class="inline-flex min-h-[44px] items-center justify-center sm:justify-start gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2.5 sm:px-4 text-sm font-semibold text-slate-800 no-underline hover:no-underline shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
             >
                 <svg class="h-4 w-4 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-4l-2 3h-4l-2-3H4"/>
@@ -39,7 +39,7 @@
 
             <a
                 href="{{ route('transaction.form', 'production') }}"
-                class="inline-flex min-h-[44px] items-center justify-center sm:justify-start gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 sm:px-4 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
+                class="inline-flex min-h-[44px] items-center justify-center sm:justify-start gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2.5 sm:px-4 text-sm font-semibold text-slate-800 no-underline hover:no-underline shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35"
             >
                 <svg class="h-4 w-4 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m6.364-.364l-2.121 2.121M21 12h-3M18.364 18.364l-2.121-2.121M12 21v-3M7.757 16.243l-2.121 2.121M6 12H3m4.757-4.243L5.636 5.636"/>

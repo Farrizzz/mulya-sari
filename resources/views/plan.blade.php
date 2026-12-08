@@ -21,7 +21,7 @@
                 <label for="recipe_id" class="block text-sm font-semibold text-slate-800">
                     Resep dan versi <span class="text-amber-700" aria-hidden="true">*</span>
                 </label>
-                <select name="recipe_id" id="recipe_id" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                <select name="recipe_id" id="recipe_id" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
                     @foreach($recipes as $recipe)
                         <option value="{{ $recipe->id }}" @selected(request('recipe_id') == $recipe->id)>
                             {{ $recipe->name }} · versi {{ $recipe->version }} · {{ number_format((int) $recipe->yield_qty, 0, ',', '.') }} buah

@@ -77,11 +77,17 @@
                 <x-field name="code" label="Kode unik" :value="$editing->code ?? ''" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Contoh: TPG-001 / PIA-001…"/>
                 <x-field name="name" label="Nama barang" :value="$editing->name ?? ''" autocomplete="off" placeholder="Contoh: Tepung Terigu…"/>
 
+                @php
+                    $defaultUnits = ['buah', 'gram', 'kg', 'liter', 'bal'];
+                    $unitList = collect($units ?? []);
+                    $existingSymbols = $unitList->pluck('symbol')->all();
+                @endphp
+
                 <div class="space-y-1.5">
                     <label for="type" class="block text-sm font-semibold text-slate-800">
                         Jenis <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select id="type" name="type" class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                    <select id="type" name="type" class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
                         @foreach(['RAW_MATERIAL' => 'Bahan baku', 'BREAD' => 'Roti / Pia'] as $v => $label)
                             <option value="{{ $v }}" @selected(old('type', $editing->type ?? '') === $v)>{{ $label }}</option>
                         @endforeach
@@ -95,9 +101,15 @@
                     <label for="unit_id" class="block text-sm font-semibold text-slate-800">
                         Satuan dasar <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select id="unit_id" name="unit_id" class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
-                        @foreach($units as $u)
-                            <option value="{{ $u->id }}" @selected(old('unit_id', $editing->unit_id ?? '') == $u->id)>{{ $u->symbol }}</option>
+                    <select id="unit_id" name="unit_id" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
+                        <option value="" disabled @selected(old('unit_id', $editing->unit_id ?? '') === '')>Pilih satuan dasar</option>
+                        @foreach($unitList as $u)
+                            <option value="{{ $u->id }}" @selected((string) old('unit_id', $editing->unit_id ?? '') === (string) $u->id)>{{ $u->symbol }}</option>
+                        @endforeach
+                        @foreach($defaultUnits as $fallbackUnit)
+                            @if(! in_array($fallbackUnit, $existingSymbols, true))
+                                <option value="{{ $fallbackUnit }}" @selected((string) old('unit_id') === $fallbackUnit)>{{ $fallbackUnit }}</option>
+                            @endif
                         @endforeach
                     </select>
                     @if($editing)
@@ -112,17 +124,17 @@
                     <label for="is_active" class="block text-sm font-semibold text-slate-800">
                         Status <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select id="is_active" name="is_active" class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                    <select id="is_active" name="is_active" class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
                         <option value="1" @selected(old('is_active', $editing->is_active ?? 1) == 1)>Aktif</option>
                         <option value="0" @selected(old('is_active', $editing->is_active ?? 1) == 0)>Nonaktif</option>
                     </select>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 pt-2">
-                    <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 flex-1 sm:flex-none items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+                    <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 flex-1 sm:flex-none items-center justify-center rounded-md bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                         Simpan barang
                     </button>
-                    <a href="{{ route('masters') }}" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
+                    <a href="{{ route('masters') }}" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 no-underline hover:no-underline shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
                         Form baru
                     </a>
                 </div>

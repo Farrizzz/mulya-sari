@@ -321,6 +321,57 @@ class InventoryTest extends TestCase
         $this->assertDatabaseHas('production_batches', ['recipe_id' => $id]);
     }
 
+    public function test_recipe_accepts_paired_material_quantity_and_dynamic_unit(): void
+    {
+        $waterId = DB::table('items')->insertGetId([
+            'code' => 'DEMO-AIR',
+            'name' => 'Air Es',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => DB::table('units')->where('symbol', 'liter')->value('id'),
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($this->user('produksi'));
+        $this->get('/resep')
+            ->assertOk()
+            ->assertSee('name="materials['.$this->flour.'][quantity]"', false)
+            ->assertSee('name="materials['.$this->flour.'][unit]"', false)
+            ->assertDontSee('(kg)');
+
+        $this->post('/resep', [
+            'product_id' => $this->bread,
+            'yield_qty' => 20,
+            'materials' => [
+                $this->flour => ['quantity' => '500', 'unit' => 'gram'],
+                $waterId => ['quantity' => '', 'unit' => 'ml'],
+            ],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $latestRecipeId = DB::table('recipes')->max('id');
+        $this->assertDatabaseHas('recipe_lines', [
+            'recipe_id' => $latestRecipeId,
+            'item_id' => $this->flour,
+            'quantity' => 500,
+            'unit' => 'gram',
+        ]);
+        $this->assertDatabaseMissing('recipe_lines', [
+            'recipe_id' => $latestRecipeId,
+            'item_id' => $waterId,
+        ]);
+
+        $this->post('/resep', [
+            'product_id' => $this->bread,
+            'yield_qty' => 20,
+            'materials' => [
+                $this->flour => ['quantity' => '250', 'unit' => 'ton'],
+            ],
+        ])->assertSessionHasErrors('materials.'.$this->flour.'.unit');
+
+        $this->get('/resep')->assertOk()->assertSee('500')->assertSee('gram');
+    }
+
     public function test_postgresql_ledger_is_immutable(): void
     {
         if (DB::getDriverName() !== 'pgsql') {

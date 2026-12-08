@@ -25,7 +25,7 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="space-y-1.5">
                         <label for="type" class="block text-sm font-semibold text-slate-800">Jenis catatan <span class="text-amber-700" aria-hidden="true">*</span></label>
-                        <select id="type" name="type" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                        <select id="type" name="type" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
                             <option value="piutang" @selected(old('type', $debt->type ?? 'piutang') === 'piutang')>Piutang (tagihan ke pengepul)</option>
                             <option value="hutang" @selected(old('type', $debt->type ?? 'piutang') === 'hutang')>Hutang (kewajiban bayar)</option>
                         </select>
@@ -36,7 +36,7 @@
 
                     <div class="space-y-1.5">
                         <label for="status" class="block text-sm font-semibold text-slate-800">Status pelunasan <span class="text-amber-700" aria-hidden="true">*</span></label>
-                        <select id="status" name="status" required class="block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus-visible:border-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C453]/45">
+                        <select id="status" name="status" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
                             <option value="belum_lunas" @selected(old('status', $debt->status ?? 'belum_lunas') === 'belum_lunas')>Belum lunas</option>
                             <option value="lunas" @selected(old('status', $debt->status ?? 'belum_lunas') === 'lunas')>Lunas</option>
                         </select>
