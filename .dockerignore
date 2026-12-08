@@ -16,12 +16,16 @@
 !database/migrations/**
 !database/seeders/
 !database/seeders/DatabaseSeeder.php
+!database/seeders/HistoricalProductionSeeder.php
+!database/seeders/ItemSeeder.php
 !lang/
 !lang/**
 !public/
 !public/.htaccess
 !public/css/
 !public/css/**
+!public/images/
+!public/images/**
 !public/favicon.ico
 !public/index.php
 !public/robots.txt
