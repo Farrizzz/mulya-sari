@@ -33,7 +33,7 @@ if (($argv[1] ?? '') === 'worker') {
         exit(2);
     }
     try {
-        $tx = app(StockService::class)->post(User::where('email', 'persediaan@demo.test')->firstOrFail(), $data);
+        $tx = app(StockService::class)->post(User::where('email', 'pemilik@demo.test')->firstOrFail(), $data);
         echo json_encode(['status' => 'posted', 'reference' => $tx->reference])."\n";
     } catch (ValidationException $e) {
         echo json_encode(['status' => 'rejected', 'errors' => $e->errors()])."\n";
@@ -97,7 +97,7 @@ Artisan::call('migrate:fresh', ['--force' => true]);
 Artisan::call('db:seed', ['--class' => InventoryTestSeeder::class, '--force' => true]);
 $stock = app(StockService::class);
 $bread = DB::table('items')->where('code', 'DEMO-RTI')->value('id');
-$corrector = User::where('email', 'korektor@demo.test')->firstOrFail();
+$corrector = User::where('email', 'pemilik@demo.test')->firstOrFail();
 $base = ['type' => 'dispatch', 'item_id' => $bread, 'quantity' => '15', 'reason' => 'Concurrent DEMO', 'occurred_at' => now()->toDateString()];
 for ($round = 1; $round <= 5; $round++) {
     $topup = bcsub('20', $stock->balance($bread), 0);

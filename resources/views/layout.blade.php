@@ -156,7 +156,7 @@
                         </span>
                         <div class="min-w-0">
                             <p class="truncate text-sm font-semibold text-slate-800">{{ str_ireplace('Mulya Sari', 'Mulia Sari', auth()->user()->name) }}</p>
-                            <p class="text-xs text-slate-600">{{ auth()->user()->role === 'owner' ? 'Pemilik Mulia Sari' : 'Petugas Mulia Sari' }}</p>
+                            <p class="text-xs text-slate-600">Pemilik Mulia Sari</p>
                         </div>
                     </div>
                     <form action="{{ route('logout') }}" method="post" class="mt-3 px-3">

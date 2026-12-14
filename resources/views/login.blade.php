@@ -58,7 +58,7 @@
                         Masuk
                     </h1>
                     <p class="mt-1.5 text-sm leading-relaxed text-slate-500 text-pretty">
-                        Gunakan akun Mulia Sari untuk membuka catatan persediaan dan produksi.
+                        Gunakan akun pemilik Mulia Sari untuk membuka catatan persediaan, produksi, dan keuangan.
                     </p>
 
                     @if(session('success'))
@@ -69,25 +69,23 @@
 
                     <form id="login-form" method="post" action="{{ route('login') }}" class="mt-6 space-y-4">
                         @csrf
-                        <div class="[&>.field]:mb-0">
-                            <x-field
-                                name="email"
-                                label="Email"
-                                type="email"
-                                autocomplete="username"
-                                autocapitalize="none"
-                                spellcheck="false"
-                                placeholder="nama@muliasari.com…"
-                                :aria-invalid="$errors->has('email') ? 'true' : 'false'"
-                            />
-                        </div>
+                        <x-field
+                            name="email"
+                            label="Email"
+                            type="email"
+                            autocomplete="username"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            placeholder="nama@muliasari.com…"
+                            :aria-invalid="$errors->has('email') ? 'true' : 'false'"
+                        />
 
                         <div class="space-y-1.5">
                             <label for="password" class="block text-sm font-semibold text-slate-800">
                                 Kata sandi
                                 <span class="required text-amber-700" aria-hidden="true">*</span>
                             </label>
-                            <div class="flex items-center overflow-hidden rounded-md border {{ $errors->has('password') ? 'border-red-400 bg-red-50/40' : 'border-gray-300 bg-white' }} shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
+                            <div class="flex h-11 items-center overflow-hidden rounded-md border {{ $errors->has('password') ? 'border-red-400 bg-red-50/40' : 'border-gray-300 bg-white' }} shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
                                 <input
                                     id="password"
                                     name="password"
@@ -95,7 +93,7 @@
                                     required
                                     autocomplete="current-password"
                                     aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
-                                    class="min-h-[42px] min-w-0 flex-1 border-0 border-none bg-transparent px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 focus-visible:outline-none sm:text-sm"
+                                    class="h-full min-w-0 flex-1 border-0 border-none bg-transparent px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 focus-visible:outline-none sm:text-sm"
                                 >
                                 <button
                                     type="button"
@@ -103,7 +101,7 @@
                                     aria-controls="password"
                                     aria-label="Tampilkan kata sandi"
                                     aria-pressed="false"
-                                    class="inline-flex min-h-[42px] shrink-0 items-center justify-center border-l border-gray-200 bg-transparent px-3 text-slate-500 transition-colors hover:bg-stone-50 hover:text-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#20345B]"
+                                    class="inline-flex h-full shrink-0 items-center justify-center border-l border-gray-200 bg-transparent px-3 text-slate-500 transition-colors hover:bg-stone-50 hover:text-[#20345B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#20345B]"
                                 >
                                     <svg id="icon-eye-open" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -135,7 +133,7 @@
                     </form>
 
                     <p class="mt-5 text-xs leading-relaxed text-slate-400">
-                        Lupa kata sandi atau belum memiliki akun? Hubungi pemilik Mulia Sari.
+                        Akses sistem dibatasi khusus untuk akun pemilik Mulia Sari.
                     </p>
                 </div>
             </section>

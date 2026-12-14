@@ -43,14 +43,33 @@ class EmptyInventoryTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 1);
     }
 
-    public function test_account_creation_rejects_duplicate_email_and_invalid_permissions(): void
+    public function test_account_creation_rejects_non_owner_roles_and_second_account(): void
     {
-        $user = User::factory()->create();
-        $args = ['email' => $user->email, 'nama' => 'Petugas', 'peran' => 'inventory'];
-        $this->artisan('akun:buat', $args)->assertFailed();
-        $args['email'] = 'baru@example.test';
-        $this->artisan('akun:buat', [...$args, 'peran' => 'superadmin'])->assertFailed();
-        $this->artisan('akun:buat', [...$args, 'peran' => 'owner', '--koreksi' => true])->assertFailed();
+        foreach (['inventory', 'operator', 'production', 'superadmin'] as $invalidRole) {
+            $this->artisan('akun:buat', [
+                'email' => $invalidRole.'@example.test',
+                'nama' => 'Bukan Pemilik',
+                'peran' => $invalidRole,
+            ])->assertFailed();
+        }
+        $this->assertDatabaseCount('users', 0);
+
+        $this->artisan('akun:buat', [
+            'email' => 'pemilik@example.test',
+            'nama' => 'Pemilik Utama',
+        ])->assertSuccessful();
+        $this->assertDatabaseCount('users', 1);
+
+        $this->artisan('akun:buat', [
+            'email' => 'pemilik@example.test',
+            'nama' => 'Duplikat Email',
+        ])->assertFailed();
+
+        $this->artisan('akun:buat', [
+            'email' => 'kedua@example.test',
+            'nama' => 'Akun Kedua',
+        ])->assertFailed();
+
         $this->assertDatabaseCount('users', 1);
     }
 }

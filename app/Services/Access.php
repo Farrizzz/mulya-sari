@@ -6,27 +6,43 @@ use App\Models\User;
 
 final class Access
 {
-    public const STAFF_ROLES = ['operator', 'inventory', 'production'];
+    public const ACTIONS = [
+        'read',
+        'master',
+        'recipe',
+        'plan',
+        'opening',
+        'receipt',
+        'production',
+        'dispatch',
+        'adjustment',
+        'debt',
+    ];
+
+    public static function primaryOwnerId(): ?int
+    {
+        $id = User::query()
+            ->where('role', 'owner')
+            ->where('is_active', true)
+            ->min('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    public static function isPrimaryOwner(User $user): bool
+    {
+        if (! $user->is_active || $user->role !== 'owner') {
+            return false;
+        }
+
+        $primaryOwnerId = self::primaryOwnerId();
+
+        return $primaryOwnerId !== null && (int) $user->id === $primaryOwnerId;
+    }
 
     public static function allows(User $user, string $action): bool
     {
-        if (! $user->is_active) {
-            return false;
-        }
-
-        if ($user->role === 'owner') {
-            return in_array($action, ['read', 'master', 'recipe', 'plan', 'opening', 'receipt', 'production', 'dispatch', 'adjustment', 'debt'], true);
-        }
-
-        if (! in_array($user->role, self::STAFF_ROLES, true)) {
-            return false;
-        }
-
-        return match ($action) {
-            'read', 'master', 'recipe', 'plan', 'opening', 'receipt', 'production', 'dispatch' => true,
-            'adjustment' => $user->can_adjust,
-            default => false,
-        };
+        return self::isPrimaryOwner($user) && in_array($action, self::ACTIONS, true);
     }
 
     public static function authorize(User $user, string $action): void
