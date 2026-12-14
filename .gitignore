@@ -30,8 +30,24 @@ Thumbs.db
 ~$*
 *.dump
 *.backup
+*.sql
 *.sql.gz
 *.sqlite
 *.sqlite3
 *.sqlite-*
 /docs/*.pptx
+
+# Python / ML & AI Agent local artifacts
+__pycache__/
+*.py[cod]
+/.venv
+/venv
+/.agent
+/.agents
+/.claude
+/.gemini
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/boost.json
+Desktop.ini
