@@ -13,6 +13,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
     Route::get('/barang', [MasterController::class, 'index'])->name('masters');
     Route::post('/barang', [MasterController::class, 'save']);
+    Route::delete('/barang/{id}', [MasterController::class, 'destroy'])->whereNumber('id')->name('masters.destroy');
     Route::get('/resep', [MasterController::class, 'recipes'])->name('recipes');
     Route::post('/resep', [MasterController::class, 'saveRecipe']);
     Route::get('/transaksi/{type}', [InventoryController::class, 'form'])->name('transaction.form');

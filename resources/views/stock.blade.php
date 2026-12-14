@@ -67,9 +67,8 @@
                 <table aria-labelledby="stock-{{ $kind }}" class="min-w-full text-left text-sm">
                     <thead class="border-y border-stone-200/80 bg-stone-50/90">
                         <tr>
-                            <th scope="col" class="w-2/5 px-4 py-3 sm:px-6 sm:py-3.5 text-xs font-semibold text-slate-700">Barang</th>
-                            <th scope="col" class="w-1/5 px-3 py-3 sm:px-4 sm:py-3.5 text-xs font-semibold text-slate-700">Status</th>
-                            <th scope="col" class="w-1/4 px-3 py-3 sm:px-4 sm:py-3.5 text-right text-xs font-semibold text-slate-700">Stok tersedia</th>
+                            <th scope="col" class="w-1/2 px-4 py-3 sm:px-6 sm:py-3.5 text-xs font-semibold text-slate-700">Barang</th>
+                            <th scope="col" class="w-1/3 px-3 py-3 sm:px-4 sm:py-3.5 text-right text-xs font-semibold text-slate-700">Stok tersedia</th>
                             <th scope="col" class="px-4 py-3 sm:px-6 sm:py-3.5 text-xs font-semibold text-slate-700">Satuan</th>
                         </tr>
                     </thead>
@@ -80,13 +79,6 @@
                                     <strong class="block font-semibold text-slate-900">{{ $item->name }}</strong>
                                     <small translate="no" class="block text-xs text-slate-500">{{ $item->code }}</small>
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-3.5 sm:px-4 sm:py-4">
-                                    @if($item->is_active)
-                                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 sm:py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/15">Aktif</span>
-                                    @else
-                                        <span class="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 sm:py-1 text-xs font-semibold text-slate-500">Nonaktif</span>
-                                    @endif
-                                </td>
                                 <td class="whitespace-nowrap px-3 py-3.5 sm:px-4 sm:py-4 text-right text-sm sm:text-base font-bold text-[#20345B] tabular-nums">
                                     {{ number_format($item->balance, $item->scale, ',', '.') }}
                                 </td>
@@ -94,7 +86,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-10 text-center text-sm text-slate-500">Belum ada {{ strtolower($label) }}.</td>
+                                <td colspan="3" class="px-6 py-10 text-center text-sm text-slate-500">Belum ada {{ strtolower($label) }}.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -120,5 +112,5 @@
     </p>
 @endif
 
-<p class="mt-2 text-xs text-slate-500">Saldo mengikuti waktu konfirmasi. Barang nonaktif tetap ditampilkan agar riwayatnya dapat diperiksa.</p>
+<p class="mt-2 text-xs text-slate-500">Saldo mengikuti waktu konfirmasi transaksi.</p>
 @endsection

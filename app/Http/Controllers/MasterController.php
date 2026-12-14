@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\Access;
 use App\Services\Quantity;
 use App\Services\StockService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -12,14 +14,20 @@ use Illuminate\Validation\ValidationException;
 
 class MasterController extends Controller
 {
-    public function index(Request $r, StockService $stock)
+    public function index(Request $r, StockService $stock): View
     {
         Access::authorize($r->user(), 'read');
+        $editing = $r->filled('edit') ? DB::table('items')->find((int) $r->edit) : null;
 
-        return view('masters', ['items' => $stock->items(), 'units' => DB::table('units')->get(), 'editing' => $r->filled('edit') ? DB::table('items')->find((int) $r->edit) : null]);
+        return view('masters', [
+            'items' => $stock->items(),
+            'units' => DB::table('units')->get(),
+            'editing' => $editing,
+            'editingLocked' => $editing ? $this->hasItemHistory((int) $editing->id) : false,
+        ]);
     }
 
-    public function save(Request $r)
+    public function save(Request $r): RedirectResponse
     {
         Access::authorize($r->user(), 'master');
         $defaultScales = ['buah' => 0, 'gram' => 3, 'kg' => 3, 'liter' => 3, 'bal' => 0];
@@ -29,17 +37,28 @@ class MasterController extends Controller
             $r->merge(['unit_id' => DB::table('units')->where('symbol', $rawUnit)->value('id')]);
         }
         $id = $r->input('id');
-        $data = $r->validate(['id' => 'nullable|integer|exists:items,id', 'code' => ['required', 'regex:/^[A-Z0-9-]+$/', 'max:40', Rule::unique('items')->ignore($id)], 'name' => 'required|string|max:120', 'type' => 'required|in:RAW_MATERIAL,BREAD', 'unit_id' => 'required|integer|exists:units,id', 'is_active' => 'required|boolean']);
-        DB::transaction(function () use ($data, $id) {
+        $data = $r->validate([
+            'id' => 'nullable|integer|exists:items,id',
+            'code' => ['required', 'regex:/^[A-Z0-9-]+$/', 'max:40', Rule::unique('items')->ignore($id)],
+            'name' => 'required|string|max:120',
+            'type' => 'required|in:RAW_MATERIAL,BREAD',
+            'unit_id' => 'required|integer|exists:units,id',
+            'is_active' => 'nullable|boolean',
+        ]);
+        DB::transaction(function () use ($data, $id): void {
             $old = $id ? DB::table('items')->where('id', $id)->lockForUpdate()->first() : null;
             $unit = DB::table('units')->find($data['unit_id']);
             if ($data['type'] === 'BREAD' && $unit->symbol !== 'buah') {
                 throw ValidationException::withMessages(['unit_id' => 'Gunakan satuan buah untuk produk roti/pia.']);
             }
-            if ($old && ($old->type !== $data['type'] || $old->unit_id != (int) $data['unit_id'])) {
-                throw ValidationException::withMessages(['unit_id' => 'Jenis dan satuan tidak dapat diubah. Buat kode baru.']);
+            if ($old && ($old->type !== $data['type'] || (int) $old->unit_id !== (int) $data['unit_id']) && $this->hasItemHistory((int) $old->id)) {
+                throw ValidationException::withMessages(['unit_id' => 'Jenis dan satuan tidak dapat diubah karena barang sudah memiliki riwayat stok atau resep.']);
             }
+            $isActive = array_key_exists('is_active', $data) && $data['is_active'] !== null
+                ? (bool) $data['is_active']
+                : ($old ? (bool) $old->is_active : true);
             unset($data['id']);
+            $data['is_active'] = $isActive;
             $data['updated_at'] = now();
             if ($id) {
                 DB::table('items')->where('id', $id)->update($data);
@@ -49,6 +68,35 @@ class MasterController extends Controller
         });
 
         return redirect()->route('masters')->with('success', 'Data barang tersimpan.');
+    }
+
+    public function destroy(Request $r, int $id): RedirectResponse
+    {
+        Access::authorize($r->user(), 'master');
+
+        DB::transaction(function () use ($id): void {
+            $item = DB::table('items')->where('id', $id)->lockForUpdate()->first();
+            if (! $item) {
+                abort(404);
+            }
+            if ($this->hasItemHistory($id)) {
+                throw ValidationException::withMessages([
+                    'item' => 'Barang yang sudah tercatat dalam resep atau riwayat stok tidak dapat dihapus.',
+                ]);
+            }
+
+            DB::table('items')->where('id', $id)->delete();
+        });
+
+        return redirect()->route('masters')->with('success', 'Barang berhasil dihapus.');
+    }
+
+    private function hasItemHistory(int $itemId): bool
+    {
+        return DB::table('stock_movements')->where('item_id', $itemId)->exists()
+            || DB::table('recipe_lines')->where('item_id', $itemId)->exists()
+            || DB::table('recipes')->where('product_id', $itemId)->exists()
+            || DB::table('production_batches')->where('product_id', $itemId)->exists();
     }
 
     private const RECIPE_UNITS = ['gram', 'kg', 'ml', 'liter', 'bal', 'buah'];
