@@ -53,7 +53,7 @@
                     <label for="product_id" class="block text-sm font-semibold text-slate-800">
                         Produk roti/pia <span class="text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <select name="product_id" id="product_id" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
+                    <select name="product_id" id="product_id" required class="block h-11 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 text-base text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45 sm:text-sm">
                         <option value="" disabled @selected(! old('product_id'))>Pilih produk roti/pia</option>
                         @foreach($items->where('type', 'BREAD')->where('is_active', true) as $item)
                             <option value="{{ $item->id }}" @selected(old('product_id') == $item->id)>{{ $item->name }}</option>
@@ -68,7 +68,7 @@
                     <label for="yield_qty" class="block text-sm font-semibold text-slate-800">
                         Hasil acuan <span class="required text-amber-700" aria-hidden="true">*</span>
                     </label>
-                    <div class="flex items-center border {{ $errors->has('yield_qty') ? 'border-red-400 bg-red-50/40' : 'border-gray-300 bg-white' }} rounded-md overflow-hidden shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
+                    <div class="flex h-11 items-center border {{ $errors->has('yield_qty') ? 'border-red-400 bg-red-50/40' : 'border-gray-300 bg-white' }} rounded-md overflow-hidden shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
                         <input
                             id="yield_qty"
                             name="yield_qty"
@@ -77,11 +77,12 @@
                             required
                             min="1"
                             step="1"
+                            inputmode="numeric"
                             autocomplete="off"
                             placeholder="Contoh: 100…"
-                            class="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 border-0 border-none rounded-none bg-transparent text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none"
+                            class="h-full flex-1 min-w-0 px-3.5 border-0 border-none rounded-none bg-transparent text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none"
                         >
-                        <span class="self-stretch inline-flex items-center shrink-0 px-3 py-2 bg-gray-50 text-gray-500 text-sm border-l border-gray-300 select-none">buah</span>
+                        <span class="inline-flex h-full items-center shrink-0 px-3.5 bg-stone-50 text-slate-600 text-sm font-medium border-l border-gray-300 select-none">buah</span>
                     </div>
                     @error('yield_qty')
                         <small class="field-error mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>

@@ -102,10 +102,10 @@
             <h2 class="font-display text-base font-bold text-[#20345B]">Rincian Kebutuhan Bahan per Resep</h2>
             <p class="mt-0.5 text-xs text-slate-500">Pilih produk dan versi resep untuk melihat kecukupan seluruh bahan pendamping berdasarkan target produksi.</p>
         </div>
-        <form method="get" action="{{ route('forecast') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
-            <div class="space-y-1.5 sm:col-span-5">
-                <label for="recipe_id" class="block text-sm font-semibold text-slate-800">Produk dan versi resep</label>
-                <select name="recipe_id" id="recipe_id" required class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45">
+        <form method="get" action="{{ route('forecast') }}" class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.1fr)_auto] md:items-start">
+            <div class="space-y-1.5">
+                <label for="recipe_id" class="block text-sm leading-5 font-semibold text-slate-800">Produk dan versi resep</label>
+                <select name="recipe_id" id="recipe_id" required class="block h-11 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 text-base text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45 sm:text-sm">
                     @foreach($recipes as $recipe)
                         <option value="{{ $recipe->id }}" @selected(request('recipe_id') == $recipe->id)>
                             {{ $recipe->name }} · versi {{ $recipe->version }}
@@ -114,8 +114,8 @@
                 </select>
             </div>
 
-            <div class="space-y-1.5 sm:col-span-5">
-                <label for="target" class="block text-sm font-semibold text-slate-800">Target roti/pia (buah, opsional)</label>
+            <div class="space-y-1.5">
+                <label for="target" class="block text-sm leading-5 font-semibold text-slate-800">Target roti/pia (buah, opsional)</label>
                 <input
                     type="number"
                     id="target"
@@ -123,17 +123,18 @@
                     min="1"
                     max="999999999"
                     step="1"
+                    inputmode="numeric"
                     autocomplete="off"
                     value="{{ request('target') }}"
                     aria-describedby="target-help"
                     placeholder="Otomatis dari rata-rata batch…"
-                    class="block w-full rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45"
+                    class="block h-11 w-full rounded-md border border-gray-300 bg-white px-3.5 text-base text-slate-900 shadow-sm placeholder:text-slate-400 transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45 sm:text-sm"
                 >
                 <small id="target-help" class="block text-xs text-slate-500">Kosongkan untuk memperkirakan jumlah roti/pia secara otomatis.</small>
             </div>
 
-            <div class="sm:col-span-2 sm:pt-[26px]">
-                <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-md bg-[#20345B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
+            <div class="md:pt-[26px]">
+                <button type="submit" class="inline-flex h-11 w-full md:w-auto shrink-0 whitespace-nowrap items-center justify-center rounded-md bg-[#20345B] px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] active:bg-[#111c33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                     Hitung rincian
                 </button>
             </div>

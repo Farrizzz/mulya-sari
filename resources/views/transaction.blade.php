@@ -36,7 +36,7 @@
             <select
                 name="recipe_id"
                 id="recipe-picker"
-                class="block w-full flex-1 cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm font-medium text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45"
+                class="block h-11 w-full flex-1 cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 text-base font-medium text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45 sm:text-sm"
             >
                 @foreach($recipes as $recipe)
                     <option value="{{ $recipe->id }}" @selected($selected === $recipe->id)>
@@ -44,7 +44,7 @@
                     </option>
                 @endforeach
             </select>
-            <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 w-full sm:w-auto shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
+            <button type="submit" class="inline-flex h-11 w-full sm:w-auto shrink-0 whitespace-nowrap items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
                 Gunakan resep
             </button>
         </form>
@@ -105,7 +105,7 @@
                                             Tersedia {{ number_format((float) $item->balance, $matScale, ',', '.') }}&nbsp;{{ $item->symbol }}
                                         </span>
                                     </div>
-                                    <div class="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
+                                    <div class="flex h-11 items-center border border-gray-300 rounded-md overflow-hidden bg-white shadow-sm transition-colors focus-within:border-[#20345B] focus-within:ring-2 focus-within:ring-[#F6C453]/45">
                                         <input
                                             id="actual-{{ $item->id }}"
                                             name="materials[{{ $item->id }}]"
@@ -114,9 +114,9 @@
                                             autocomplete="off"
                                             required
                                             placeholder="0…"
-                                            class="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 border-0 border-none rounded-none bg-transparent text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none"
+                                            class="h-full flex-1 min-w-0 px-3.5 border-0 border-none rounded-none bg-transparent text-base sm:text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:ring-0 focus:outline-none focus-visible:outline-none"
                                         >
-                                        <span class="self-stretch inline-flex items-center shrink-0 px-3 py-2 bg-gray-50 text-gray-500 text-sm border-l border-gray-300 select-none">{{ $item->symbol }}</span>
+                                        <span class="inline-flex h-full items-center shrink-0 px-3.5 bg-stone-50 text-slate-600 text-sm font-medium border-l border-gray-300 select-none">{{ $item->symbol }}</span>
                                     </div>
                                     @error('materials.'.$item->id)
                                         <small class="mt-1.5 block text-xs font-medium text-red-700">{{ $message }}</small>
@@ -150,7 +150,7 @@
                                 name="item_id"
                                 id="item_id"
                                 required
-                                class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45"
+                                class="block h-11 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45"
                             >
                                 <option value="">Pilih barang</option>
                                 @foreach($eligibleItems as $item)
@@ -178,7 +178,7 @@
                                 <select
                                     id="original_id"
                                     name="original_id"
-                                    class="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 py-2.5 min-h-[44px] sm:min-h-0 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45"
+                                    class="block h-11 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3.5 text-base sm:text-sm text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45"
                                 >
                                     <option value="">Selisih stok fisik · tanpa transaksi asal</option>
                                     @foreach($originals as $original)

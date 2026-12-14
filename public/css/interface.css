@@ -205,8 +205,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .empty { padding: 25px 16px; color: var(--muted); text-align: center; }
 .muted, .footnote, .field small, .field-help { color: var(--muted); }
 .footnote, .panel > .footnote, .field small, .field-help { font-size: 13px; }
-.field { min-width: 0; margin-bottom: 15px; }
-.field label, .recipe-picker label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 650; }
+.field { min-width: 0; }
+.recipe-picker label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 650; }
 :where(input:not([type="hidden"]), select) { width: 100%; min-width: 0; min-height: 46px; border: 1px solid var(--control-border); border-radius: 7px; padding: 9px 12px; color: var(--ink); background: #fdfdfb; font-size: 16px; }
 .field small { display: block; margin-top: 4px; }
 .field .field-error, .field-error { color: #9c2e2b; }
