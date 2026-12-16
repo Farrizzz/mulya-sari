@@ -369,9 +369,9 @@ class HistoricalProductionSeeder extends Seeder
         }
 
         $user = new User([
-            'name' => 'Pemilik Mulia Sari',
-            'email' => 'pemilik@muliasari.test',
-            'password' => Hash::make('MuliaSari2026!'),
+            'name' => (string) env('DEMO_OWNER_NAME', 'Pemilik Mulia Sari'),
+            'email' => (string) env('DEMO_OWNER_EMAIL', 'pemilik@muliasari.test'),
+            'password' => Hash::make((string) env('DEMO_OWNER_PASSWORD', 'MuliaSari2026!')),
         ]);
         $user->role = 'owner';
         $user->is_active = true;

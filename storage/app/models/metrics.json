@@ -1,0 +1,56 @@
+{
+  "BB-TPG": {
+    "kode_barang": "BB-TPG",
+    "nama_barang": "Tepung terigu",
+    "satuan": "kg",
+    "mae": 3.2634,
+    "rmse": 3.828,
+    "train_rows": 69,
+    "test_rows": 15
+  },
+  "BB-GLA": {
+    "kode_barang": "BB-GLA",
+    "nama_barang": "Gula",
+    "satuan": "kg",
+    "mae": 0.6808,
+    "rmse": 0.8395,
+    "train_rows": 69,
+    "test_rows": 15
+  },
+  "BB-MNT": {
+    "kode_barang": "BB-MNT",
+    "nama_barang": "Mentega",
+    "satuan": "kg",
+    "mae": 0.8535,
+    "rmse": 0.9209,
+    "train_rows": 69,
+    "test_rows": 15
+  },
+  "BB-RGI": {
+    "kode_barang": "BB-RGI",
+    "nama_barang": "Ragi",
+    "satuan": "gram",
+    "mae": 64.1698,
+    "rmse": 79.9822,
+    "train_rows": 69,
+    "test_rows": 15
+  },
+  "BB-MSS": {
+    "kode_barang": "BB-MSS",
+    "nama_barang": "Cokelat Meses",
+    "satuan": "kg",
+    "mae": 1.5541,
+    "rmse": 2.4648,
+    "train_rows": 69,
+    "test_rows": 15
+  },
+  "BB-SLI": {
+    "kode_barang": "BB-SLI",
+    "nama_barang": "Selai & Isian Kacang Hijau",
+    "satuan": "kg",
+    "mae": 1.0342,
+    "rmse": 1.7895,
+    "train_rows": 69,
+    "test_rows": 15
+  }
+}

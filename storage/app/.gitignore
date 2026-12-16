@@ -4,3 +4,5 @@
 !.gitignore
 !api.py
 !train_xgboost.py
+!models/
+!models/*.json
