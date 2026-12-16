@@ -1,40 +1,136 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
-import xgboost as xgb
-import pandas as pd
+from pathlib import Path
 
-# Inisialisasi aplikasi API
+import pandas as pd
+import xgboost as xgb
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+BASE_DIR = Path(__file__).resolve().parent
+FEATURES = ["hari_dalam_minggu", "is_weekend", "lag_1_hari", "lag_7_hari"]
+MODELS: dict[str, xgb.XGBRegressor] = {}
+
 app = FastAPI(title="Mulia Sari ML Engine")
 
-# Muat model yang sudah dilatih tadi
-model = xgb.XGBRegressor()
-model.load_model('xgboost_tepung.json')
 
-# Definisi format data yang akan diterima dari Laravel
 class StockRequest(BaseModel):
-    hari_dalam_minggu: int  # 0=Senin, 6=Minggu
-    lag_1_hari: float       # Kebutuhan tepung kemarin (kg)
-    lag_7_hari: float       # Kebutuhan tepung di hari yang sama minggu lalu (kg)
+    hari_dalam_minggu: int = Field(..., ge=0, le=6)
+    lag_1_hari: float = Field(..., ge=0.0)
+    lag_7_hari: float = Field(..., ge=0.0)
 
-@app.post("/predict/tepung")
-def predict_stock(req: StockRequest):
-    # Otomatis deteksi apakah ini Jumat (4) atau Sabtu (5)
-    is_weekend = 1 if req.hari_dalam_minggu in [4, 5] else 0
-    
-    # Bungkus data ke dalam struktur yang dikenali XGBoost
-    data = pd.DataFrame([{
-        'hari_dalam_minggu': req.hari_dalam_minggu,
-        'is_weekend': is_weekend,
-        'lag_1_hari': req.lag_1_hari,
-        'lag_7_hari': req.lag_7_hari
-    }])
-    
-    # Lakukan tembakan prediksi
-    prediksi = model.predict(data)[0]
-    
-    # Kembalikan hasilnya ke Laravel dalam bentuk JSON
+
+class MaterialLagItem(BaseModel):
+    code: str
+    lag_1_hari: float = Field(..., ge=0.0)
+    lag_7_hari: float = Field(..., ge=0.0)
+
+
+class BatchStockRequest(BaseModel):
+    hari_dalam_minggu: int = Field(..., ge=0, le=6)
+    items: list[MaterialLagItem]
+
+
+def load_models(
+    models_dir: Path | None = None,
+    legacy_flour_path: Path | None = None,
+) -> dict[str, xgb.XGBRegressor]:
+    resolved_dir = Path(models_dir) if models_dir is not None else BASE_DIR / "models"
+    resolved_legacy = (
+        Path(legacy_flour_path)
+        if legacy_flour_path is not None
+        else BASE_DIR / "xgboost_tepung.json"
+    )
+
+    loaded: dict[str, xgb.XGBRegressor] = {}
+    if resolved_dir.is_dir():
+        for model_file in sorted(resolved_dir.glob("xgboost_*.json")):
+            code = model_file.stem.removeprefix("xgboost_")
+            if not code:
+                continue
+            reg = xgb.XGBRegressor()
+            reg.load_model(str(model_file))
+            loaded[code] = reg
+
+    if "BB-TPG" not in loaded and resolved_legacy.is_file():
+        reg = xgb.XGBRegressor()
+        reg.load_model(str(resolved_legacy))
+        loaded["BB-TPG"] = reg
+
+    return loaded
+
+
+def configure_models(
+    models_dir: Path | None = None,
+    legacy_flour_path: Path | None = None,
+) -> dict[str, xgb.XGBRegressor]:
+    global MODELS
+    MODELS = load_models(models_dir=models_dir, legacy_flour_path=legacy_flour_path)
+    return MODELS
+
+
+configure_models()
+
+
+@app.get("/health")
+def health() -> dict[str, object]:
+    return {
+        "status": "ok",
+        "loaded_models": sorted(MODELS.keys()),
+    }
+
+
+@app.post("/predict/bahan-utama")
+def predict_materials(req: BatchStockRequest) -> dict[str, object]:
+    is_weekend = 1 if req.hari_dalam_minggu in (4, 5) else 0
+    predictions: dict[str, dict[str, float] | None] = {}
+
+    for item in req.items:
+        model = MODELS.get(item.code)
+        if model is None:
+            predictions[item.code] = None
+            continue
+
+        frame = pd.DataFrame(
+            [
+                {
+                    "hari_dalam_minggu": req.hari_dalam_minggu,
+                    "is_weekend": is_weekend,
+                    "lag_1_hari": item.lag_1_hari,
+                    "lag_7_hari": item.lag_7_hari,
+                }
+            ]
+        )[FEATURES]
+        raw_pred = float(model.predict(frame)[0])
+        predictions[item.code] = {"prediksi": max(0.0, raw_pred)}
+
     return {
         "status": "success",
-        "prediksi_kg": float(prediksi),
-        "pesan": f"Prediksi kebutuhan tepung: {prediksi:.2f} kg"
+        "hari_dalam_minggu": req.hari_dalam_minggu,
+        "is_weekend": is_weekend,
+        "predictions": predictions,
+    }
+
+
+@app.post("/predict/tepung")
+def predict_stock(req: StockRequest) -> dict[str, object]:
+    model = MODELS.get("BB-TPG")
+    if model is None:
+        raise HTTPException(status_code=503, detail="Model BB-TPG belum dimuat.")
+
+    is_weekend = 1 if req.hari_dalam_minggu in (4, 5) else 0
+    frame = pd.DataFrame(
+        [
+            {
+                "hari_dalam_minggu": req.hari_dalam_minggu,
+                "is_weekend": is_weekend,
+                "lag_1_hari": req.lag_1_hari,
+                "lag_7_hari": req.lag_7_hari,
+            }
+        ]
+    )[FEATURES]
+    prediksi = max(0.0, float(model.predict(frame)[0]))
+
+    return {
+        "status": "success",
+        "prediksi_kg": prediksi,
+        "pesan": f"Prediksi kebutuhan tepung: {prediksi:.2f} kg",
     }

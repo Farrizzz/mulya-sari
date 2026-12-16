@@ -36,7 +36,45 @@ return [
     ],
 
     'ml' => [
-        'predict_url' => env('ML_PREDICT_URL', 'http://127.0.0.1:8000/predict/tepung'),
+        'predict_url' => env('ML_PREDICT_URL', 'http://127.0.0.1:8001/predict/bahan-utama'),
+        'materials' => [
+            [
+                'code' => 'BB-TPG',
+                'name' => 'Tepung terigu',
+                'category' => 'Bahan Inti',
+                'include_negative_adjustments' => false,
+            ],
+            [
+                'code' => 'BB-GLA',
+                'name' => 'Gula',
+                'category' => 'Bahan Inti',
+                'include_negative_adjustments' => false,
+            ],
+            [
+                'code' => 'BB-MNT',
+                'name' => 'Mentega',
+                'category' => 'Bahan Inti',
+                'include_negative_adjustments' => false,
+            ],
+            [
+                'code' => 'BB-RGI',
+                'name' => 'Ragi',
+                'category' => 'Bahan Inti',
+                'include_negative_adjustments' => false,
+            ],
+            [
+                'code' => 'BB-MSS',
+                'name' => 'Cokelat Meses',
+                'category' => 'Topping & Isian',
+                'include_negative_adjustments' => true,
+            ],
+            [
+                'code' => 'BB-SLI',
+                'name' => 'Selai & Isian Kacang Hijau',
+                'category' => 'Topping & Isian',
+                'include_negative_adjustments' => true,
+            ],
+        ],
     ],
 
 ];

@@ -238,24 +238,34 @@ class StockService
     }
 
     /**
-     * Prediksi kebutuhan harian Tepung terigu menggunakan endpoint FastAPI XGBoost.
+     * Prediksi kebutuhan harian 6 bahan baku utama secara batch menggunakan endpoint FastAPI XGBoost.
      *
      * @return array{
-     *     status: 'ok'|'missing_item'|'offline',
-     *     prediksi_kg: float|null,
-     *     pesan: string|null,
+     *     status: 'ok'|'partial'|'missing_items'|'offline',
      *     hari_dalam_minggu: int,
      *     hari_label: string,
      *     is_weekend: bool,
-     *     lag_1_hari: float,
-     *     lag_7_hari: float,
-     *     stok_tersedia_kg: float|null,
-     *     kekurangan_kg: float|null,
      *     endpoint: string,
-     *     error: string|null
+     *     error: string|null,
+     *     summary: array{total_configured: int, total_predicted: int, shortage_count: int},
+     *     materials: list<array{
+     *         code: string,
+     *         name: string,
+     *         category: string,
+     *         unit: string,
+     *         decimals: int,
+     *         item_exists: bool,
+     *         status: 'ok'|'missing_item'|'untrained'|'offline',
+     *         prediksi: float|null,
+     *         stok_tersedia: float|null,
+     *         kekurangan: float|null,
+     *         is_short: bool,
+     *         lag_1_hari: float,
+     *         lag_7_hari: float
+     *     }>
      * }
      */
-    public function predictFlourWithAi(): array
+    public function predictMaterialsWithAi(): array
     {
         $dayNames = [
             0 => 'Senin',
@@ -268,43 +278,100 @@ class StockService
         ];
 
         $hariDalamMinggu = now()->dayOfWeekIso - 1;
-        $endpoint = (string) config('services.ml.predict_url', 'http://127.0.0.1:8000/predict/tepung');
+        $hariLabel = $dayNames[$hariDalamMinggu] ?? '-';
+        $isWeekend = in_array($hariDalamMinggu, [4, 5], true);
+        $endpoint = (string) config('services.ml.predict_url', 'http://127.0.0.1:8001/predict/bahan-utama');
 
-        $flour = DB::table('items')
-            ->join('units', 'units.id', '=', 'items.unit_id')
-            ->where('items.type', 'RAW_MATERIAL')
-            ->where(function ($query): void {
-                $query->whereRaw('LOWER(items.name) = ?', ['tepung terigu'])
-                    ->orWhere('items.code', 'BB-TPG')
-                    ->orWhereRaw('LOWER(items.name) LIKE ?', ['tepung terigu%']);
-            })
-            ->orderByRaw("CASE WHEN LOWER(items.name) = 'tepung terigu' THEN 0 WHEN items.code = 'BB-TPG' THEN 1 ELSE 2 END")
-            ->first(['items.id', 'items.code', 'items.name', 'units.symbol']);
+        /** @var list<array{code: string, name: string, category?: string, include_negative_adjustments?: bool}> $configured */
+        $configured = config('services.ml.materials', []);
+        $materials = [];
+        $payloadItems = [];
 
-        if (! $flour) {
-            return [
-                'status' => 'missing_item',
-                'prediksi_kg' => null,
-                'pesan' => null,
-                'hari_dalam_minggu' => $hariDalamMinggu,
-                'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
-                'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
-                'lag_1_hari' => 0.0,
-                'lag_7_hari' => 0.0,
-                'stok_tersedia_kg' => null,
-                'kekurangan_kg' => null,
-                'endpoint' => $endpoint,
-                'error' => 'Item bahan baku "Tepung terigu" belum terdaftar di Barang dan Satuan.',
+        $yesterday = now()->subDay()->toDateString();
+        $weekAgo = now()->subDays(7)->toDateString();
+
+        foreach ($configured as $spec) {
+            $code = (string) $spec['code'];
+            $name = (string) $spec['name'];
+            $category = (string) ($spec['category'] ?? 'Bahan Utama');
+            $includeNegativeAdjustments = (bool) ($spec['include_negative_adjustments'] ?? false);
+
+            $item = DB::table('items')
+                ->join('units', 'units.id', '=', 'items.unit_id')
+                ->where('items.type', 'RAW_MATERIAL')
+                ->where('items.is_active', true)
+                ->where(function ($query) use ($code, $name): void {
+                    $query->where('items.code', $code)
+                        ->orWhereRaw('LOWER(items.name) = ?', [mb_strtolower($name)]);
+                })
+                ->orderByRaw('CASE WHEN items.code = ? THEN 0 ELSE 1 END', [$code])
+                ->first(['items.id', 'items.code', 'items.name', 'units.symbol']);
+
+            if (! $item) {
+                $materials[$code] = [
+                    'code' => $code,
+                    'name' => $name,
+                    'category' => $category,
+                    'unit' => 'kg',
+                    'decimals' => 2,
+                    'item_exists' => false,
+                    'status' => 'missing_item',
+                    'prediksi' => null,
+                    'stok_tersedia' => null,
+                    'kekurangan' => null,
+                    'is_short' => false,
+                    'lag_1_hari' => 0.0,
+                    'lag_7_hari' => 0.0,
+                ];
+
+                continue;
+            }
+
+            $unit = (string) $item->symbol;
+            $decimals = in_array($unit, ['gram', 'buah', 'bal'], true) ? 0 : 2;
+            $stokTersedia = round((float) $this->balance((int) $item->id), $decimals);
+            $lag1 = $this->sumMaterialConsumption((int) $item->id, $yesterday, $includeNegativeAdjustments);
+            $lag7 = $this->sumMaterialConsumption((int) $item->id, $weekAgo, $includeNegativeAdjustments);
+
+            $materials[$code] = [
+                'code' => $code,
+                'name' => (string) $item->name,
+                'category' => $category,
+                'unit' => $unit,
+                'decimals' => $decimals,
+                'item_exists' => true,
+                'status' => 'offline',
+                'prediksi' => null,
+                'stok_tersedia' => $stokTersedia,
+                'kekurangan' => null,
+                'is_short' => false,
+                'lag_1_hari' => round($lag1, $decimals),
+                'lag_7_hari' => round($lag7, $decimals),
+            ];
+
+            $payloadItems[] = [
+                'code' => $code,
+                'lag_1_hari' => (float) $lag1,
+                'lag_7_hari' => (float) $lag7,
             ];
         }
 
-        $lag1Hari = $this->sumFlourConsumptionInKg((int) $flour->id, (string) $flour->symbol, now()->subDay()->toDateString());
-        $lag7Hari = $this->sumFlourConsumptionInKg((int) $flour->id, (string) $flour->symbol, now()->subDays(7)->toDateString());
-
-        $rawBalance = $this->balance((int) $flour->id);
-        $stokTersediaKg = $flour->symbol === 'gram'
-            ? (float) bcdiv($rawBalance, '1000', 3)
-            : (float) $rawBalance;
+        if ($payloadItems === []) {
+            return [
+                'status' => 'missing_items',
+                'hari_dalam_minggu' => $hariDalamMinggu,
+                'hari_label' => $hariLabel,
+                'is_weekend' => $isWeekend,
+                'endpoint' => $endpoint,
+                'error' => 'Belum ada bahan baku utama yang terdaftar aktif di Barang dan Satuan.',
+                'summary' => [
+                    'total_configured' => count($configured),
+                    'total_predicted' => 0,
+                    'shortage_count' => 0,
+                ],
+                'materials' => array_values($materials),
+            ];
+        }
 
         try {
             $response = Http::connectTimeout(2)
@@ -312,83 +379,118 @@ class StockService
                 ->acceptJson()
                 ->post($endpoint, [
                     'hari_dalam_minggu' => $hariDalamMinggu,
-                    'lag_1_hari' => (float) $lag1Hari,
-                    'lag_7_hari' => (float) $lag7Hari,
+                    'items' => $payloadItems,
                 ]);
 
-            if (! $response->successful() || ! is_numeric($response->json('prediksi_kg'))) {
+            $predictions = $response->json('predictions');
+            if (! $response->successful() || ! is_array($predictions)) {
                 return [
                     'status' => 'offline',
-                    'prediksi_kg' => null,
-                    'pesan' => null,
                     'hari_dalam_minggu' => $hariDalamMinggu,
-                    'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
-                    'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
-                    'lag_1_hari' => $lag1Hari,
-                    'lag_7_hari' => $lag7Hari,
-                    'stok_tersedia_kg' => $stokTersediaKg,
-                    'kekurangan_kg' => null,
+                    'hari_label' => $hariLabel,
+                    'is_weekend' => $isWeekend,
                     'endpoint' => $endpoint,
-                    'error' => 'Server ML merespons dengan status HTTP '.$response->status().'. Pastikan layanan FastAPI aktif.',
+                    'error' => 'Server ML merespons dengan status HTTP '.$response->status().'. Pastikan layanan FastAPI aktif di '.$endpoint.'.',
+                    'summary' => [
+                        'total_configured' => count($configured),
+                        'total_predicted' => 0,
+                        'shortage_count' => 0,
+                    ],
+                    'materials' => array_values($materials),
                 ];
             }
 
-            $prediksiKg = round((float) $response->json('prediksi_kg'), 2);
-            $kekuranganKg = max(0.0, round($prediksiKg - $stokTersediaKg, 2));
+            $totalPredicted = 0;
+            $shortageCount = 0;
+
+            foreach ($payloadItems as $sent) {
+                $code = $sent['code'];
+                $entry = $predictions[$code] ?? null;
+                $decimals = $materials[$code]['decimals'];
+
+                if (is_array($entry) && isset($entry['prediksi']) && is_numeric($entry['prediksi'])) {
+                    $prediksi = max(0.0, round((float) $entry['prediksi'], $decimals));
+                    $stok = (float) ($materials[$code]['stok_tersedia'] ?? 0.0);
+                    $kekurangan = max(0.0, round($prediksi - $stok, $decimals));
+                    $isShort = $kekurangan > 0;
+
+                    $materials[$code]['status'] = 'ok';
+                    $materials[$code]['prediksi'] = $prediksi;
+                    $materials[$code]['kekurangan'] = $kekurangan;
+                    $materials[$code]['is_short'] = $isShort;
+
+                    $totalPredicted++;
+                    if ($isShort) {
+                        $shortageCount++;
+                    }
+                } else {
+                    $materials[$code]['status'] = 'untrained';
+                }
+            }
+
+            $overallStatus = $totalPredicted === count($configured)
+                ? 'ok'
+                : ($totalPredicted > 0 ? 'partial' : 'offline');
 
             return [
-                'status' => 'ok',
-                'prediksi_kg' => $prediksiKg,
-                'pesan' => is_string($response->json('pesan')) ? $response->json('pesan') : null,
+                'status' => $overallStatus,
                 'hari_dalam_minggu' => $hariDalamMinggu,
-                'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
-                'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
-                'lag_1_hari' => $lag1Hari,
-                'lag_7_hari' => $lag7Hari,
-                'stok_tersedia_kg' => $stokTersediaKg,
-                'kekurangan_kg' => $kekuranganKg,
+                'hari_label' => $hariLabel,
+                'is_weekend' => $isWeekend,
                 'endpoint' => $endpoint,
-                'error' => null,
+                'error' => $overallStatus === 'offline'
+                    ? 'Belum ada model bahan utama yang siap di server FastAPI. Jalankan train_xgboost.py terlebih dahulu.'
+                    : null,
+                'summary' => [
+                    'total_configured' => count($configured),
+                    'total_predicted' => $totalPredicted,
+                    'shortage_count' => $shortageCount,
+                ],
+                'materials' => array_values($materials),
             ];
         } catch (Throwable) {
             return [
                 'status' => 'offline',
-                'prediksi_kg' => null,
-                'pesan' => null,
                 'hari_dalam_minggu' => $hariDalamMinggu,
-                'hari_label' => $dayNames[$hariDalamMinggu] ?? '-',
-                'is_weekend' => in_array($hariDalamMinggu, [4, 5], true),
-                'lag_1_hari' => $lag1Hari,
-                'lag_7_hari' => $lag7Hari,
-                'stok_tersedia_kg' => $stokTersediaKg,
-                'kekurangan_kg' => null,
+                'hari_label' => $hariLabel,
+                'is_weekend' => $isWeekend,
                 'endpoint' => $endpoint,
                 'error' => 'Tidak dapat terhubung ke server FastAPI di '.$endpoint.'. Pastikan server Python menyala.',
+                'summary' => [
+                    'total_configured' => count($configured),
+                    'total_predicted' => 0,
+                    'shortage_count' => 0,
+                ],
+                'materials' => array_values($materials),
             ];
         }
     }
 
     /**
-     * Hitung total pengeluaran Tepung terigu (Buku 2) tepat pada tanggal tertentu dalam satuan kg.
+     * Hitung total pemakaian suatu bahan baku tepat pada tanggal tertentu dalam satuan asli item.
      */
-    private function sumFlourConsumptionInKg(int $itemId, string $unitSymbol, string $date): float
+    private function sumMaterialConsumption(int $itemId, string $date, bool $includeNegativeAdjustments = false): float
     {
         $rawTotal = DB::table('stock_movements as sm')
             ->join('stock_transactions as st', 'st.id', '=', 'sm.transaction_id')
             ->where('sm.item_id', $itemId)
-            ->where('sm.type', 'PRODUCTION_CONSUMPTION')
             ->where('sm.status', 'POSTED')
             ->where('st.status', 'POSTED')
             ->where('st.occurred_at', $date)
+            ->where(function ($query) use ($includeNegativeAdjustments): void {
+                $query->where('sm.type', 'PRODUCTION_CONSUMPTION');
+                if ($includeNegativeAdjustments) {
+                    $query->orWhere(function ($adjQuery): void {
+                        $adjQuery->where('sm.type', 'ADJUSTMENT')
+                            ->where('sm.quantity_delta', '<', 0);
+                    });
+                }
+            })
             ->selectRaw('COALESCE(SUM(-sm.quantity_delta), 0) as total_used')
             ->value('total_used');
 
         if ($rawTotal === null) {
             return 0.0;
-        }
-
-        if ($unitSymbol === 'gram') {
-            return (float) bcdiv((string) $rawTotal, '1000', 3);
         }
 
         return (float) $rawTotal;

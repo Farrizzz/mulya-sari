@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonPeriod;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -15,14 +16,16 @@ class ExportMlDataCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'export:ml-data {--output= : Lokasi simpan CSV kustom (default: storage/app/pemakaian_tepung.csv)}';
+    protected $signature = 'export:ml-data
+        {--output= : Lokasi simpan CSV tunggal tepung kustom (default: storage/app/pemakaian_tepung.csv)}
+        {--multi-output= : Lokasi simpan CSV 6 bahan utama kustom (default: storage/app/pemakaian_bahan_utama.csv)}';
 
     /**
      * Deskripsi command Artisan.
      *
      * @var string
      */
-    protected $description = 'Ekspor dataset harian pemakaian Tepung terigu (Buku 2) ke pemakaian_tepung.csv untuk pelatihan XGBoost';
+    protected $description = 'Ekspor dataset harian pemakaian 6 bahan baku utama Mulia Sari ke CSV untuk pelatihan XGBoost';
 
     /**
      * Jalankan ekstraksi dan ekspor CSV dataset Machine Learning.
@@ -46,7 +49,6 @@ class ExportMlDataCommand extends Command
             return self::FAILURE;
         }
 
-        // Tarik pemakaian bahan baku Buku 2 (PRODUCTION_CONSUMPTION bernilai negatif di stock_movements, dinegasikan menjadi positif).
         $dailyRows = DB::table('stock_movements as sm')
             ->join('stock_transactions as st', 'st.id', '=', 'sm.transaction_id')
             ->where('sm.item_id', $flour->id)
@@ -63,7 +65,8 @@ class ExportMlDataCommand extends Command
         }
 
         $customOutput = $this->option('output');
-        $outputPath = is_string($customOutput) && trim($customOutput) !== ''
+        $hasCustomSingleOutput = is_string($customOutput) && trim($customOutput) !== '';
+        $outputPath = $hasCustomSingleOutput
             ? trim($customOutput)
             : storage_path('app/pemakaian_tepung.csv');
 
@@ -75,7 +78,6 @@ class ExportMlDataCommand extends Command
         }
 
         try {
-            // Header wajib 2 kolom: tanggal, total_terpakai
             fputcsv($handle, ['tanggal', 'total_terpakai']);
 
             foreach ($dailyRows as $row) {
@@ -86,12 +88,7 @@ class ExportMlDataCommand extends Command
                     ? bcdiv($rawAmount, '1000', 3)
                     : bcadd($rawAmount, '0', 3);
 
-                $cleanFloatKg = rtrim(rtrim(number_format((float) $amountInKg, 3, '.', ''), '0'), '.');
-                if ($cleanFloatKg === '' || $cleanFloatKg === '-0') {
-                    $cleanFloatKg = '0';
-                }
-
-                fputcsv($handle, [$dateFormatted, $cleanFloatKg]);
+                fputcsv($handle, [$dateFormatted, $this->formatCleanDecimal($amountInKg)]);
             }
         } finally {
             fclose($handle);
@@ -104,6 +101,138 @@ class ExportMlDataCommand extends Command
             $outputPath,
         ));
 
+        $customMultiOutput = $this->option('multi-output');
+        $hasCustomMultiOutput = is_string($customMultiOutput) && trim($customMultiOutput) !== '';
+
+        if ($hasCustomMultiOutput || ! $hasCustomSingleOutput) {
+            $multiOutputPath = $hasCustomMultiOutput
+                ? trim($customMultiOutput)
+                : storage_path('app/pemakaian_bahan_utama.csv');
+
+            $exportedCount = $this->exportKeyMaterialsCsv($multiOutputPath);
+            $this->info(sprintf(
+                'Berhasil mengekspor %d baris multi-bahan utama ke: %s',
+                $exportedCount,
+                $multiOutputPath,
+            ));
+        }
+
         return self::SUCCESS;
+    }
+
+    /**
+     * Ekspor deret waktu harian kontinyu untuk 6 bahan utama ke satu CSV terpadu.
+     */
+    private function exportKeyMaterialsCsv(string $multiOutputPath): int
+    {
+        /** @var list<array{code: string, name: string, category?: string, include_negative_adjustments?: bool}> $configured */
+        $configured = config('services.ml.materials', []);
+
+        $resolvedItems = [];
+        $dailyByCode = [];
+        $minDate = null;
+        $maxDate = null;
+
+        foreach ($configured as $spec) {
+            $code = (string) $spec['code'];
+            $name = (string) $spec['name'];
+            $includeNegativeAdjustments = (bool) ($spec['include_negative_adjustments'] ?? false);
+
+            $item = DB::table('items')
+                ->join('units', 'units.id', '=', 'items.unit_id')
+                ->where('items.type', 'RAW_MATERIAL')
+                ->where(function ($query) use ($code, $name): void {
+                    $query->where('items.code', $code)
+                        ->orWhereRaw('LOWER(items.name) = ?', [mb_strtolower($name)]);
+                })
+                ->orderByRaw('CASE WHEN items.code = ? THEN 0 ELSE 1 END', [$code])
+                ->first(['items.id', 'items.code', 'items.name', 'units.symbol']);
+
+            if (! $item) {
+                continue;
+            }
+
+            $rows = DB::table('stock_movements as sm')
+                ->join('stock_transactions as st', 'st.id', '=', 'sm.transaction_id')
+                ->where('sm.item_id', $item->id)
+                ->where('sm.status', 'POSTED')
+                ->where('st.status', 'POSTED')
+                ->where(function ($query) use ($includeNegativeAdjustments): void {
+                    $query->where('sm.type', 'PRODUCTION_CONSUMPTION');
+                    if ($includeNegativeAdjustments) {
+                        $query->orWhere(function ($adjQuery): void {
+                            $adjQuery->where('sm.type', 'ADJUSTMENT')
+                                ->where('sm.quantity_delta', '<', 0);
+                        });
+                    }
+                })
+                ->groupBy('st.occurred_at')
+                ->orderBy('st.occurred_at', 'asc')
+                ->selectRaw('st.occurred_at as tanggal, SUM(-sm.quantity_delta) as total_terpakai')
+                ->get();
+
+            $map = [];
+            foreach ($rows as $row) {
+                $dateKey = CarbonImmutable::parse((string) $row->tanggal)->format('Y-m-d');
+                $map[$dateKey] = bcadd((string) $row->total_terpakai, '0', 3);
+
+                if ($minDate === null || $dateKey < $minDate) {
+                    $minDate = $dateKey;
+                }
+                if ($maxDate === null || $dateKey > $maxDate) {
+                    $maxDate = $dateKey;
+                }
+            }
+
+            $resolvedItems[$code] = $item;
+            $dailyByCode[$code] = $map;
+        }
+
+        File::ensureDirectoryExists(dirname($multiOutputPath));
+        $handle = fopen($multiOutputPath, 'wb');
+        if ($handle === false) {
+            throw new RuntimeException("Gagal membuka file tujuan untuk penulisan: {$multiOutputPath}");
+        }
+
+        $rowCount = 0;
+
+        try {
+            fputcsv($handle, ['kode_barang', 'nama_barang', 'satuan', 'tanggal', 'total_terpakai']);
+
+            if ($minDate !== null && $maxDate !== null) {
+                $dates = [];
+                foreach (CarbonPeriod::create($minDate, '1 day', $maxDate) as $day) {
+                    $dates[] = $day->format('Y-m-d');
+                }
+
+                foreach ($resolvedItems as $code => $item) {
+                    foreach ($dates as $dateStr) {
+                        $rawAmount = $dailyByCode[$code][$dateStr] ?? '0.000';
+                        fputcsv($handle, [
+                            $item->code,
+                            $item->name,
+                            $item->symbol,
+                            $dateStr,
+                            $this->formatCleanDecimal($rawAmount),
+                        ]);
+                        $rowCount++;
+                    }
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return $rowCount;
+    }
+
+    private function formatCleanDecimal(string $value): string
+    {
+        $clean = rtrim(rtrim(number_format((float) $value, 3, '.', ''), '0'), '.');
+        if ($clean === '' || $clean === '-0') {
+            return '0';
+        }
+
+        return $clean;
     }
 }

@@ -13,70 +13,137 @@
                 <svg class="h-3.5 w-3.5 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5"/>
                 </svg>
-                <span>Prediksi AI · XGBoost Engine</span>
+                <span>Prediksi AI · XGBoost Engine ({{ $aiForecast['summary']['total_configured'] ?? 6 }} Bahan Utama)</span>
             </div>
 
-            @if(! empty($aiPrediction['hari_label']))
-                <span class="inline-flex items-center gap-1.5 rounded-full {{ ! empty($aiPrediction['is_weekend']) ? 'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-500/25' : 'bg-stone-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
-                    <span>Hari {{ $aiPrediction['hari_label'] }}</span>
-                    @if(! empty($aiPrediction['is_weekend']))
-                        <span>· Pola Ramai Akhir Pekan</span>
-                    @endif
-                </span>
-            @endif
-        </div>
-
-        @if($prediksiKg !== null)
-            <div class="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                <div class="max-w-2xl">
-                    <h2 id="ai-forecast-heading" class="text-sm font-semibold text-slate-600">
-                        Berdasarkan analisis AI, kebutuhan Tepung Terigu hari ini diprediksi sekitar:
-                    </h2>
-                    <p class="mt-2 font-display text-4xl font-bold tracking-tight text-[#20345B] sm:text-5xl tabular-nums">
-                        {{ number_format((float) $prediksiKg, 2, ',', '.') }}
-                        <span class="text-xl font-semibold text-slate-500 sm:text-2xl">kg</span>
-                    </p>
-                </div>
-
-                @if(($aiPrediction['stok_tersedia_kg'] ?? null) !== null)
-                    <div class="rounded-xl px-4 py-3 text-sm font-semibold {{ ($aiPrediction['kekurangan_kg'] ?? 0) > 0 ? 'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-500/25' : 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/15' }}">
-                        @if(($aiPrediction['kekurangan_kg'] ?? 0) > 0)
-                            Stok tepung saat ini ({{ number_format((float) $aiPrediction['stok_tersedia_kg'], 2, ',', '.') }} kg) perlu ditambah sekitar
-                            <strong class="tabular-nums">{{ number_format((float) $aiPrediction['kekurangan_kg'], 2, ',', '.') }} kg</strong>.
-                        @else
-                            Stok tepung gudang saat ini (<span class="tabular-nums">{{ number_format((float) $aiPrediction['stok_tersedia_kg'], 2, ',', '.') }} kg</span>) mencukupi prediksi hari ini.
+            <div class="flex flex-wrap items-center gap-2">
+                @if(! empty($aiForecast['hari_label']))
+                    <span class="inline-flex items-center gap-1.5 rounded-full {{ ! empty($aiForecast['is_weekend']) ? 'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-500/25' : 'bg-stone-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
+                        <span>Hari {{ $aiForecast['hari_label'] }}</span>
+                        @if(! empty($aiForecast['is_weekend']))
+                            <span>· Pola Ramai Akhir Pekan</span>
                         @endif
-                    </div>
+                    </span>
+                @endif
+
+                @if(($aiForecast['summary']['total_predicted'] ?? 0) > 0)
+                    @if(($aiForecast['summary']['shortage_count'] ?? 0) > 0)
+                        <span class="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-inset ring-amber-500/25">
+                            {{ $aiForecast['summary']['shortage_count'] }} bahan perlu ditambah
+                        </span>
+                    @else
+                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/15">
+                            Stok {{ $aiForecast['summary']['total_predicted'] }} bahan utama mencukupi
+                        </span>
+                    @endif
                 @endif
             </div>
-        @else
+        </div>
+
+        <div class="mt-4">
+            <h2 id="ai-forecast-heading" class="font-display text-lg font-bold text-[#20345B] sm:text-xl">
+                Estimasi Kebutuhan Harian Bahan Baku Utama
+            </h2>
+            <p class="mt-1 text-xs text-slate-500">
+                Dihitung dari pola hari ke-{{ $aiForecast['hari_dalam_minggu'] ?? (now()->dayOfWeekIso - 1) }} ({{ $aiForecast['hari_label'] ?? '-' }}), pemakaian kemarin (H-1), dan hari yang sama minggu lalu (H-7).
+            </p>
+        </div>
+
+        @if(in_array($aiForecast['status'] ?? 'offline', ['offline', 'missing_items'], true))
             <div class="mt-4 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 text-sm text-amber-900">
-                <p id="ai-forecast-heading" class="font-semibold">Prediksi AI belum dapat ditampilkan saat ini</p>
+                <p class="font-semibold">Prediksi AI belum dapat ditampilkan saat ini</p>
                 <p class="mt-1 text-xs leading-relaxed text-amber-800">
-                    {{ $aiPrediction['error'] ?? 'Pastikan layanan FastAPI Machine Learning berjalan di http://127.0.0.1:8000.' }}
+                    {{ $aiForecast['error'] ?? 'Pastikan layanan FastAPI Machine Learning berjalan di http://127.0.0.1:8001.' }}
                 </p>
             </div>
         @endif
-    </div>
 
-    <div class="grid grid-cols-1 divide-y divide-stone-200/70 border-t border-stone-200/80 bg-[#FAF8F4] text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div class="px-6 py-3.5">
-            <span class="block font-medium text-slate-500">Pemakaian Kemarin (H-1)</span>
-            <strong class="mt-0.5 block text-sm font-bold text-slate-900 tabular-nums">
-                {{ number_format((float) ($aiPrediction['lag_1_hari'] ?? 0), 2, ',', '.') }} kg
-            </strong>
-        </div>
-        <div class="px-6 py-3.5">
-            <span class="block font-medium text-slate-500">Hari yang Sama Minggu Lalu (H-7)</span>
-            <strong class="mt-0.5 block text-sm font-bold text-slate-900 tabular-nums">
-                {{ number_format((float) ($aiPrediction['lag_7_hari'] ?? 0), 2, ',', '.') }} kg
-            </strong>
-        </div>
-        <div class="px-6 py-3.5">
-            <span class="block font-medium text-slate-500">Indeks Hari Model (0=Senin .. 6=Minggu)</span>
-            <strong class="mt-0.5 block text-sm font-bold text-slate-900 tabular-nums">
-                {{ $aiPrediction['hari_dalam_minggu'] ?? (now()->dayOfWeekIso - 1) }} ({{ $aiPrediction['hari_label'] ?? '-' }})
-            </strong>
+        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach($aiForecast['materials'] ?? [] as $mat)
+                @php
+                    $decimals = $mat['decimals'] ?? 2;
+                    $unit = $mat['unit'] ?? 'kg';
+                @endphp
+                <article class="flex flex-col justify-between rounded-xl border {{ ! empty($mat['is_short']) ? 'border-amber-300/90 bg-amber-50/25' : 'border-stone-200/80 bg-[#FAF8F4]/55' }} p-4 transition-colors hover:border-stone-300">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="truncate font-display text-base font-bold text-[#20345B]">{{ $mat['name'] }}</h3>
+                                <p class="mt-0.5 text-xs font-medium text-slate-500">{{ $mat['code'] }} · {{ $mat['category'] }}</p>
+                            </div>
+
+                            @if($mat['status'] === 'ok')
+                                @if(! empty($mat['is_short']))
+                                    <span class="shrink-0 rounded-full bg-amber-100/90 px-2.5 py-1 text-xs font-semibold text-amber-900 tabular-nums">
+                                        Perlu +{{ number_format((float) $mat['kekurangan'], $decimals, ',', '.') }} {{ $unit }}
+                                    </span>
+                                @else
+                                    <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/15">
+                                        Stok cukup
+                                    </span>
+                                @endif
+                            @elseif($mat['status'] === 'missing_item')
+                                <span class="shrink-0 rounded-full bg-stone-200/70 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                                    Belum terdaftar
+                                </span>
+                            @elseif($mat['status'] === 'untrained')
+                                <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-500/20">
+                                    Model belum dilatih
+                                </span>
+                            @else
+                                <span class="shrink-0 rounded-full bg-stone-200/70 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                                    AI offline
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="mt-4">
+                            @if($mat['prediksi'] !== null)
+                                <span class="block text-xs font-medium text-slate-500">Prediksi kebutuhan hari ini</span>
+                                <p class="mt-1 font-display text-2xl font-bold tracking-tight text-[#20345B] sm:text-3xl tabular-nums">
+                                    {{ number_format((float) $mat['prediksi'], $decimals, ',', '.') }}
+                                    <span class="text-sm font-semibold text-slate-500">{{ $unit }}</span>
+                                </p>
+                            @elseif(! $mat['item_exists'])
+                                <p class="py-2 text-xs leading-relaxed text-slate-500">
+                                    Daftarkan kode <strong>{{ $mat['code'] }}</strong> di Barang dan Satuan untuk mengaktifkan prediksi bahan ini.
+                                </p>
+                            @elseif($mat['status'] === 'untrained')
+                                <p class="py-2 text-xs leading-relaxed text-slate-500">
+                                    Model XGBoost untuk bahan ini belum tersedia. Ekspor data dan jalankan pelatihan model.
+                                </p>
+                            @else
+                                <p class="py-2 text-xs leading-relaxed text-slate-500">
+                                    Menunggu layanan FastAPI menyala untuk menampilkan angka prediksi.
+                                </p>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if($mat['item_exists'])
+                        <dl class="mt-4 grid grid-cols-3 gap-2 border-t border-stone-200/70 pt-3 text-xs">
+                            <div>
+                                <dt class="text-slate-500">Stok Gudang</dt>
+                                <dd class="mt-0.5 font-bold text-slate-800 tabular-nums">
+                                    {{ number_format((float) ($mat['stok_tersedia'] ?? 0), $decimals, ',', '.') }} {{ $unit }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-500">H-1</dt>
+                                <dd class="mt-0.5 font-semibold text-slate-700 tabular-nums">
+                                    {{ number_format((float) ($mat['lag_1_hari'] ?? 0), $decimals, ',', '.') }} {{ $unit }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-slate-500">H-7</dt>
+                                <dd class="mt-0.5 font-semibold text-slate-700 tabular-nums">
+                                    {{ number_format((float) ($mat['lag_7_hari'] ?? 0), $decimals, ',', '.') }} {{ $unit }}
+                                </dd>
+                            </div>
+                        </dl>
+                    @endif
+                </article>
+            @endforeach
         </div>
     </div>
 </section>

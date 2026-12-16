@@ -179,13 +179,12 @@ class InventoryController extends Controller
             }
         }
 
-        $aiPrediction = $stock->predictFlourWithAi();
+        $aiForecast = $stock->predictMaterialsWithAi();
 
         return view('forecast', [
             'recipes' => $this->recipes(),
             'result' => $result,
-            'prediksiKg' => $aiPrediction['prediksi_kg'],
-            'aiPrediction' => $aiPrediction,
+            'aiForecast' => $aiForecast,
         ]);
     }
 
