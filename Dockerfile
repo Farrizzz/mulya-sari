@@ -43,7 +43,7 @@ RUN apt-get update \
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir \
         fastapi \
-        pandas \
+        numpy \
         pydantic \
         uvicorn \
         xgboost

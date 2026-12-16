@@ -12,6 +12,21 @@ echo "[entrypoint] Menyalakan layanan AI FastAPI (XGBoost) di 127.0.0.1:8001..."
     --host 127.0.0.1 \
     --port 8001 \
     --workers 1 &
+UVICORN_PID=$!
+
+/opt/venv/bin/python - <<'PY'
+import sys, time, urllib.request
+
+for _ in range(30):
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8001/health", timeout=1) as resp:
+            print("[entrypoint] FastAPI siap:", resp.read().decode("utf-8"))
+            sys.exit(0)
+    except Exception:
+        time.sleep(0.5)
+
+print("[entrypoint] PERINGATAN: FastAPI belum merespons dalam 15 detik.", file=sys.stderr)
+PY
 
 if [ -z "${APP_KEY:-}" ]; then
     echo "[entrypoint] PERINGATAN: APP_KEY belum diatur di Environment Variables!"

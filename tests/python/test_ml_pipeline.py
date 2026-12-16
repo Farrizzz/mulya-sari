@@ -107,6 +107,55 @@ class MlPipelineTest(unittest.TestCase):
             self.assertEqual(legacy_res["status"], "success")
             self.assertGreaterEqual(legacy_res["prediksi_kg"], 0.0)
 
+    def test_api_loads_and_predicts_without_sklearn_or_pandas_at_runtime(self) -> None:
+        import pandas as pd
+        import train_xgboost
+        import unittest.mock as mock
+        import xgboost as xgb
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            csv_path = tmp_dir / "pemakaian_bahan_utama.csv"
+            models_dir = tmp_dir / "models"
+            legacy_flour_path = tmp_dir / "xgboost_tepung.json"
+
+            self._write_synthetic_csv(csv_path, days=35)
+            train_xgboost.train_all_models(
+                csv_path=csv_path,
+                output_dir=models_dir,
+                legacy_flour_model_path=legacy_flour_path,
+                show_plot=False,
+            )
+
+            # Hitung nilai referensi menggunakan XGBRegressor + DataFrame
+            ref_reg = xgb.XGBRegressor()
+            ref_reg.load_model(str(models_dir / "xgboost_BB-TPG.json"))
+            ref_df = pd.DataFrame(
+                [{"hari_dalam_minggu": 4, "is_weekend": 1, "lag_1_hari": 41.0, "lag_7_hari": 58.5}]
+            )
+            expected_pred = max(0.0, float(ref_reg.predict(ref_df)[0]))
+
+            # Simulasikan container produksi tanpa scikit-learn dan tanpa pandas
+            with mock.patch.dict(sys.modules, {"sklearn": None, "pandas": None}):
+                with mock.patch("xgboost.sklearn.SKLEARN_INSTALLED", False):
+                    import api
+
+                    importlib.reload(api)
+                    loaded = api.configure_models(
+                        models_dir=models_dir,
+                        legacy_flour_path=legacy_flour_path,
+                    )
+                    self.assertIn("BB-TPG", loaded)
+
+                    res = api.predict_materials(
+                        api.BatchStockRequest(
+                            hari_dalam_minggu=4,
+                            items=[api.MaterialLagItem(code="BB-TPG", lag_1_hari=41.0, lag_7_hari=58.5)],
+                        )
+                    )
+                    actual_pred = res["predictions"]["BB-TPG"]["prediksi"]
+                    self.assertAlmostEqual(expected_pred, actual_pred, places=5)
+
 
 if __name__ == "__main__":
     unittest.main()
