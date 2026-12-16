@@ -37,7 +37,7 @@ class EmptyInventoryTest extends TestCase
         ])->assertOk()->assertViewIs('confirm');
         $this->post('/konfirmasi', ['confirmation' => $preview->viewData('token')])->assertSessionHasNoErrors()->assertRedirect();
         $this->seed();
-        $this->get('/')->assertOk()->assertSee('Gula pasir')->assertSee('12,500');
+        $this->get('/')->assertOk()->assertSee('Gula pasir')->assertSee('12,5')->assertDontSee('12,500');
         $this->get('/riwayat')->assertOk()->assertSee('Hitungan fisik');
         $this->assertDatabaseCount('units', 3);
         $this->assertDatabaseCount('stock_movements', 1);

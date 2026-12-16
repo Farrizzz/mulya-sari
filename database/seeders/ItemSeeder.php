@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Http\Controllers\InventoryController;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ItemSeeder extends Seeder
 {
@@ -14,6 +16,9 @@ class ItemSeeder extends Seeder
             return;
         }
 
+        $hasPackUnit = Schema::hasColumn('items', 'pack_unit');
+        $hasRatio = Schema::hasColumn('items', 'conversion_ratio');
+
         $now = now();
         $products = [
             ['code' => 'ROTI-001', 'name' => 'Roti Manis'],
@@ -22,7 +27,7 @@ class ItemSeeder extends Seeder
         ];
 
         foreach ($products as $product) {
-            DB::table('items')->insertOrIgnore([
+            $payload = [
                 'code' => $product['code'],
                 'name' => $product['name'],
                 'type' => 'BREAD',
@@ -31,7 +36,16 @@ class ItemSeeder extends Seeder
                 'is_active' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
-            ]);
+            ];
+
+            if ($hasPackUnit) {
+                $payload['pack_unit'] = 'Bal';
+            }
+            if ($hasRatio) {
+                $payload['conversion_ratio'] = InventoryController::BUAH_PER_BAL;
+            }
+
+            DB::table('items')->insertOrIgnore($payload);
         }
     }
 }

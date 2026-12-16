@@ -183,7 +183,7 @@ p { max-width: 76ch; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
 th { color: var(--cover); background: var(--wash); font-size: 13px; font-weight: 650; }
 th, td { padding: 12px 15px; vertical-align: middle; border-block-end: 1px solid var(--rule); }
-td { overflow-wrap: anywhere; }
+td { overflow-wrap: break-word; }
 tbody tr:last-child td { border-bottom: 0; }
 :where(tbody tr):hover { background: #F8FAFC; }
 .stock-panel table :is(th, td):first-child { padding-left: 22px; }

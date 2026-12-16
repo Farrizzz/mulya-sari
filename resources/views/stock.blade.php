@@ -53,43 +53,107 @@
     @endif
 @endif
 
+@php
+    $canManageMasters = \App\Services\Access::allows(auth()->user(), 'master');
+@endphp
+
 <div class="space-y-6">
     @foreach(['RAW_MATERIAL' => 'Bahan baku', 'BREAD' => 'Roti & Pia jadi'] as $kind => $label)
-        @php($stockItems = $items->where('type', $kind))
+        @php
+            $stockItems = $items->where('type', $kind);
+            $presentedRows = [];
+            $sectionTotalRupiah = '0';
+            foreach ($stockItems as $stockItem) {
+                $presented = \App\Services\StockValuation::presentItem($stockItem);
+                $sectionTotalRupiah = bcadd($sectionTotalRupiah, $presented['total_rupiah'], 0);
+                $presentedRows[] = ['item' => $stockItem, 'view' => $presented];
+            }
+            $hasSectionValue = bccomp($sectionTotalRupiah, '0', 0) > 0;
+        @endphp
         <section class="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm" aria-labelledby="stock-{{ $kind }}">
-            <div class="flex items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
                 <h2 id="stock-{{ $kind }}" class="font-display text-lg sm:text-xl font-bold text-[#20345B]">{{ $label }}</h2>
-                <span class="inline-flex items-center rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
-                    {{ $stockItems->count() }}&nbsp;barang
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if($hasSectionValue)
+                        <span class="inline-flex items-center rounded-full bg-amber-100/85 px-3 py-1 text-xs font-bold text-[#20345B] tabular-nums">
+                            {{ \App\Services\StockValuation::formatRupiah($sectionTotalRupiah) }}
+                        </span>
+                    @endif
+                    <span class="inline-flex items-center rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-slate-600 tabular-nums">
+                        {{ $stockItems->count() }}&nbsp;barang
+                    </span>
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table aria-labelledby="stock-{{ $kind }}" class="min-w-full text-left text-sm">
                     <thead class="border-y border-stone-200/80 bg-stone-50/90">
                         <tr>
-                            <th scope="col" class="w-1/2 px-4 py-3 sm:px-6 sm:py-3.5 text-xs font-semibold text-slate-700">Barang</th>
-                            <th scope="col" class="w-1/3 px-3 py-3 sm:px-4 sm:py-3.5 text-right text-xs font-semibold text-slate-700">Stok tersedia</th>
-                            <th scope="col" class="px-4 py-3 sm:px-6 sm:py-3.5 text-xs font-semibold text-slate-700">Satuan</th>
+                            <th scope="col" class="min-w-[11rem] whitespace-nowrap px-4 py-3 sm:px-6 sm:py-3.5 text-xs font-semibold text-slate-700">Barang</th>
+                            <th scope="col" class="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3.5 text-right text-xs font-semibold text-slate-700">Banyaknya stok</th>
+                            <th scope="col" class="whitespace-nowrap px-3 py-3 sm:px-4 sm:py-3.5 text-right text-xs font-semibold text-slate-700">Harga satuan</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3 sm:px-6 sm:py-3.5 text-right text-xs font-semibold text-slate-700">Total nilai</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-stone-100">
-                        @forelse($stockItems as $item)
+                        @forelse($presentedRows as $row)
+                            @php
+                                $item = $row['item'];
+                                $p = $row['view'];
+                            @endphp
                             <tr class="transition-colors hover:bg-amber-50/40">
-                                <td class="px-4 py-3.5 sm:px-6 sm:py-4">
-                                    <strong class="block font-semibold text-slate-900">{{ $item->name }}</strong>
-                                    <small translate="no" class="block text-xs text-slate-500">{{ $item->code }}</small>
+                                <td class="min-w-[11rem] px-4 py-3.5 break-normal sm:px-6 sm:py-4">
+                                    @if($canManageMasters)
+                                        <a href="{{ route('masters', ['edit' => $item->id]) }}" class="inline-block font-semibold leading-snug text-[#20345B] underline decoration-[#F6C453] decoration-2 underline-offset-2 transition-colors hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35 rounded">
+                                            {{ $item->name }}
+                                        </a>
+                                    @else
+                                        <strong class="block font-semibold leading-snug text-slate-900">{{ $item->name }}</strong>
+                                    @endif
+                                    <small translate="no" class="mt-0.5 block whitespace-nowrap text-xs text-slate-500">{{ $item->code }}</small>
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-3.5 sm:px-4 sm:py-4 text-right text-sm sm:text-base font-bold text-[#20345B] tabular-nums">
-                                    {{ number_format($item->balance, $item->scale, ',', '.') }}
+                                <td class="whitespace-nowrap px-3 py-3.5 sm:px-4 sm:py-4 text-right tabular-nums">
+                                    <div>
+                                        <span class="text-sm sm:text-base font-bold text-[#20345B]">{{ $p['display_qty'] }}</span>
+                                        <span class="ml-1 text-xs sm:text-sm font-semibold text-slate-600">{{ $p['display_unit'] }}</span>
+                                    </div>
+                                    @if($p['base_equivalent_label'])
+                                        <small class="mt-0.5 block text-xs text-slate-500">{{ $p['base_equivalent_label'] }}</small>
+                                    @endif
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3.5 sm:px-6 sm:py-4 text-slate-500">{{ $item->symbol }}</td>
+                                <td class="whitespace-nowrap px-3 py-3.5 sm:px-4 sm:py-4 text-right tabular-nums">
+                                    @if($p['has_price'])
+                                        <span class="font-semibold text-slate-800">{{ $p['unit_price_formatted'] }}</span>
+                                        <small class="block text-xs text-slate-500">/ {{ $p['display_unit'] }}</small>
+                                    @else
+                                        <span class="text-slate-400">—</span>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3.5 sm:px-6 sm:py-4 text-right tabular-nums">
+                                    @if($p['has_price'])
+                                        <span class="text-sm sm:text-base font-bold text-[#20345B]">{{ $p['total_formatted'] }}</span>
+                                    @else
+                                        <span class="text-slate-400">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="px-6 py-10 text-center text-sm text-slate-500">Belum ada {{ strtolower($label) }}.</td>
+                                <td colspan="4" class="px-6 py-10 text-center text-sm text-slate-500">Belum ada {{ strtolower($label) }}.</td>
                             </tr>
                         @endforelse
                     </tbody>
+                    @if($hasSectionValue)
+                        <tfoot class="border-t-2 border-stone-200/90 bg-[#FAF8F4]">
+                            <tr>
+                                <th scope="row" colspan="3" class="px-4 py-3.5 sm:px-6 sm:py-4 text-right text-xs sm:text-sm font-bold text-slate-700">
+                                    Total nilai persediaan {{ strtolower($label) }}
+                                </th>
+                                <td class="whitespace-nowrap px-4 py-3.5 sm:px-6 sm:py-4 text-right font-display text-base sm:text-lg font-bold text-[#20345B] tabular-nums">
+                                    {{ \App\Services\StockValuation::formatRupiah($sectionTotalRupiah) }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    @endif
                 </table>
             </div>
         </section>

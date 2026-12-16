@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\Access;
 use App\Services\Quantity;
 use App\Services\StockService;
+use App\Services\StockValuation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,8 +45,11 @@ class MasterController extends Controller
             'type' => 'required|in:RAW_MATERIAL,BREAD',
             'unit_id' => 'required|integer|exists:units,id',
             'is_active' => 'nullable|boolean',
+            'pack_unit' => 'nullable|string|max:30',
+            'conversion_ratio' => 'nullable',
+            'unit_price' => 'nullable',
         ]);
-        DB::transaction(function () use ($data, $id): void {
+        DB::transaction(function () use ($r, $data, $id): void {
             $old = $id ? DB::table('items')->where('id', $id)->lockForUpdate()->first() : null;
             $unit = DB::table('units')->find($data['unit_id']);
             if ($data['type'] === 'BREAD' && $unit->symbol !== 'buah') {
@@ -54,10 +58,42 @@ class MasterController extends Controller
             if ($old && ($old->type !== $data['type'] || (int) $old->unit_id !== (int) $data['unit_id']) && $this->hasItemHistory((int) $old->id)) {
                 throw ValidationException::withMessages(['unit_id' => 'Jenis dan satuan tidak dapat diubah karena barang sudah memiliki riwayat stok atau resep.']);
             }
+
+            if ($r->exists('pack_unit')) {
+                $trimmedPack = trim((string) ($r->input('pack_unit') ?? ''));
+                $packUnit = $trimmedPack !== '' ? $trimmedPack : null;
+            } else {
+                $packUnit = $old ? $old->pack_unit : null;
+            }
+
+            if ($r->exists('conversion_ratio')) {
+                $rawRatio = $r->input('conversion_ratio');
+                $conversionRatio = ($rawRatio === null || (is_scalar($rawRatio) && trim((string) $rawRatio) === ''))
+                    ? '1.000'
+                    : Quantity::parse($rawRatio, 3, 'conversion_ratio');
+            } else {
+                $conversionRatio = $old ? bcadd((string) ($old->conversion_ratio ?? '1'), '0', 3) : '1.000';
+            }
+
+            if (bccomp($conversionRatio, '1.000', 3) !== 0 && $packUnit === null) {
+                throw ValidationException::withMessages([
+                    'pack_unit' => 'Isi nama kemasan (misal: Bal, Sak, atau Dus) jika isi per kemasan bukan 1.',
+                ]);
+            }
+
+            if ($r->exists('unit_price')) {
+                $unitPrice = StockValuation::parseRupiah($r->input('unit_price'), 'unit_price');
+            } else {
+                $unitPrice = $old ? bcadd((string) ($old->unit_price ?? '0'), '0', 2) : '0.00';
+            }
+
             $isActive = array_key_exists('is_active', $data) && $data['is_active'] !== null
                 ? (bool) $data['is_active']
                 : ($old ? (bool) $old->is_active : true);
             unset($data['id']);
+            $data['pack_unit'] = $packUnit;
+            $data['conversion_ratio'] = $conversionRatio;
+            $data['unit_price'] = $unitPrice;
             $data['is_active'] = $isActive;
             $data['updated_at'] = now();
             if ($id) {

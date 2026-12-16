@@ -115,7 +115,28 @@ class HistoricalProductionSeederTest extends TestCase
         $this->assertGreaterThanOrEqual(0.30, $liftRatio);
         $this->assertLessThanOrEqual(0.50, $liftRatio);
 
-        // 5. Aman dijalankan berulang (idempotent) dan seluruh saldo akhir >= 0.
+        // 5. Pastikan kemasan & harga asli buku owner tersimpan rapi tanpa mengganggu 180 batch simulasi ML.
+        $tpg = DB::table('items')->where('code', 'BB-TPG')->first();
+        $gla = DB::table('items')->where('code', 'BB-GLA')->first();
+        $rgi = DB::table('items')->where('code', 'BB-RGI')->first();
+        $roti = DB::table('items')->where('code', 'ROTI-001')->first();
+
+        $this->assertSame('Bal', $tpg->pack_unit);
+        $this->assertEqualsWithDelta(25.0, (float) $tpg->conversion_ratio, 0.001);
+        $this->assertEqualsWithDelta(240000.0, (float) $tpg->unit_price, 0.01);
+
+        $this->assertSame('Sak', $gla->pack_unit);
+        $this->assertEqualsWithDelta(50.0, (float) $gla->conversion_ratio, 0.001);
+        $this->assertEqualsWithDelta(895000.0, (float) $gla->unit_price, 0.01);
+
+        $this->assertSame('Dus', $rgi->pack_unit);
+        $this->assertEqualsWithDelta(10000.0, (float) $rgi->conversion_ratio, 0.001);
+        $this->assertEqualsWithDelta(740000.0, (float) $rgi->unit_price, 0.01);
+
+        $this->assertSame('Bal', $roti->pack_unit);
+        $this->assertEqualsWithDelta(20.0, (float) $roti->conversion_ratio, 0.001);
+
+        // 6. Aman dijalankan berulang (idempotent) dan seluruh saldo akhir >= 0.
         $this->seed(HistoricalProductionSeeder::class);
         $this->assertDatabaseCount('production_batches', 180);
         $this->assertSame(0, DB::table('stock_movements')->where('balance_after', '<', 0)->count());

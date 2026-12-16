@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\StockService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -219,5 +220,191 @@ class MasterItemCrudTest extends TestCase
             ->assertOk()
             ->assertDontSee('>Status<', false)
             ->assertSee('Ragi Instan');
+    }
+
+    public function test_saves_flexible_packaging_and_indonesian_thousand_rupiah_price(): void
+    {
+        $this->actingAs($this->owner);
+        $kgUnitId = (int) DB::table('units')->where('symbol', 'kg')->value('id');
+
+        $this->post('/barang', [
+            'code' => 'TPG-BAL',
+            'name' => 'Tepung Terigu Cakra',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $kgUnitId,
+            'pack_unit' => 'Bal',
+            'conversion_ratio' => '25',
+            'unit_price' => '240.000',
+        ])->assertSessionHasNoErrors()->assertRedirect('/barang');
+
+        $item = DB::table('items')->where('code', 'TPG-BAL')->first();
+        $this->assertNotNull($item);
+        $this->assertSame('Bal', $item->pack_unit);
+        $this->assertEqualsWithDelta(25.0, (float) $item->conversion_ratio, 0.0001);
+        $this->assertEqualsWithDelta(240000.0, (float) $item->unit_price, 0.01);
+
+        $this->get('/barang')
+            ->assertOk()
+            ->assertSee('1 Bal = 25 kg')
+            ->assertSee('Rp 240.000');
+    }
+
+    public function test_requires_pack_unit_when_conversion_ratio_is_not_one(): void
+    {
+        $this->actingAs($this->owner);
+        $kgUnitId = (int) DB::table('units')->where('symbol', 'kg')->value('id');
+
+        $this->post('/barang', [
+            'code' => 'MNT-DUS',
+            'name' => 'Mentega Putih',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $kgUnitId,
+            'pack_unit' => '',
+            'conversion_ratio' => '15',
+            'unit_price' => '315000',
+        ])->assertSessionHasErrors('pack_unit');
+    }
+
+    public function test_allows_updating_packaging_and_price_even_when_item_has_stock_history_and_preserves_when_omitted(): void
+    {
+        $this->actingAs($this->owner);
+        $kgUnitId = (int) DB::table('units')->where('symbol', 'kg')->value('id');
+
+        $itemId = DB::table('items')->insertGetId([
+            'code' => 'MSS-01',
+            'name' => 'Cokelat Meses',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $kgUnitId,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $preview = $this->post('/periksa', [
+            'type' => 'opening',
+            'item_id' => $itemId,
+            'quantity' => '25',
+            'reason' => 'Stok awal meses',
+            'occurred_at' => now()->toDateString(),
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertOk();
+        $this->post('/konfirmasi', ['confirmation' => $preview->viewData('token')])
+            ->assertSessionHasNoErrors();
+
+        $this->post('/barang', [
+            'id' => $itemId,
+            'code' => 'MSS-01',
+            'name' => 'Cokelat Meses',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $kgUnitId,
+            'pack_unit' => 'Dus',
+            'conversion_ratio' => '12,5',
+            'unit_price' => '185.000',
+        ])->assertSessionHasNoErrors()->assertRedirect('/barang');
+
+        $updated = DB::table('items')->find($itemId);
+        $this->assertSame('Dus', $updated->pack_unit);
+        $this->assertEqualsWithDelta(12.5, (float) $updated->conversion_ratio, 0.0001);
+        $this->assertEqualsWithDelta(185000.0, (float) $updated->unit_price, 0.01);
+
+        // Request lama yang tidak mengirim key kemasan/harga sama sekali tidak boleh mereset nilai yang sudah ada.
+        $this->post('/barang', [
+            'id' => $itemId,
+            'code' => 'MSS-01',
+            'name' => 'Cokelat Meses Spesial',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $kgUnitId,
+        ])->assertSessionHasNoErrors()->assertRedirect('/barang');
+
+        $preserved = DB::table('items')->find($itemId);
+        $this->assertSame('Cokelat Meses Spesial', $preserved->name);
+        $this->assertSame('Dus', $preserved->pack_unit);
+        $this->assertEqualsWithDelta(12.5, (float) $preserved->conversion_ratio, 0.0001);
+        $this->assertEqualsWithDelta(185000.0, (float) $preserved->unit_price, 0.01);
+
+        // Pengosongan eksplisit dari form UI mereset ke satuan dasar & harga 0.
+        $this->post('/barang', [
+            'id' => $itemId,
+            'code' => 'MSS-01',
+            'name' => 'Cokelat Meses Spesial',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $kgUnitId,
+            'pack_unit' => '',
+            'conversion_ratio' => '',
+            'unit_price' => '',
+        ])->assertSessionHasNoErrors()->assertRedirect('/barang');
+
+        $cleared = DB::table('items')->find($itemId);
+        $this->assertNull($cleared->pack_unit);
+        $this->assertEqualsWithDelta(1.0, (float) $cleared->conversion_ratio, 0.0001);
+        $this->assertEqualsWithDelta(0.0, (float) $cleared->unit_price, 0.01);
+    }
+
+    public function test_stock_page_calculates_pack_quantities_unit_prices_and_grand_total_like_owner_notebook(): void
+    {
+        $this->actingAs($this->owner);
+        DB::table('units')->insertOrIgnore([['symbol' => 'gram', 'scale' => 3]]);
+
+        $kgUnitId = (int) DB::table('units')->where('symbol', 'kg')->value('id');
+        $gramUnitId = (int) DB::table('units')->where('symbol', 'gram')->value('id');
+        $literUnitId = (int) DB::table('units')->where('symbol', 'liter')->value('id');
+
+        $this->post('/barang', [
+            'code' => 'BB-TPG',
+            'name' => 'Tepung Terigu',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $kgUnitId,
+            'pack_unit' => 'Bal',
+            'conversion_ratio' => '25',
+            'unit_price' => '240.000',
+        ])->assertSessionHasNoErrors();
+
+        $this->post('/barang', [
+            'code' => 'BB-RGI',
+            'name' => 'Ragi Instan',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $gramUnitId,
+            'pack_unit' => 'Dus',
+            'conversion_ratio' => '10000',
+            'unit_price' => '740.000',
+        ])->assertSessionHasNoErrors();
+
+        $this->post('/barang', [
+            'code' => 'BB-AIR',
+            'name' => 'Air Bersih',
+            'type' => 'RAW_MATERIAL',
+            'unit_id' => $literUnitId,
+        ])->assertSessionHasNoErrors();
+
+        $stock = app(StockService::class);
+        foreach ([['BB-TPG', '550'], ['BB-RGI', '11500'], ['BB-AIR', '40']] as [$code, $qty]) {
+            $stock->post($this->owner, [
+                'type' => 'opening',
+                'idempotency_key' => (string) Str::uuid(),
+                'occurred_at' => now()->toDateString(),
+                'item_id' => DB::table('items')->where('code', $code)->value('id'),
+                'quantity' => $qty,
+                'reason' => 'Stok awal buku owner',
+            ]);
+        }
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Banyaknya stok')
+            ->assertSee('Harga satuan')
+            ->assertSee('Total nilai')
+            ->assertSee('22')
+            ->assertSee('Bal')
+            ->assertSee('setara 550 kg')
+            ->assertSee('Rp 240.000')
+            ->assertSee('Rp 5.280.000')
+            ->assertSee('1,15')
+            ->assertSee('Dus')
+            ->assertSee('setara 11.500 gram')
+            ->assertSee('Rp 740.000')
+            ->assertSee('Rp 851.000')
+            ->assertSee('Total nilai persediaan')
+            ->assertSee('Rp 6.131.000')
+            ->assertDontSee('550,000');
     }
 }

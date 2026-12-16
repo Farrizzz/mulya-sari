@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Http\Controllers\InventoryController;
 use App\Models\User;
 use App\Services\StockService;
 use Carbon\CarbonImmutable;
@@ -26,17 +27,19 @@ class HistoricalProductionSeeder extends Seeder
     private const DEFAULT_PRODUCT_BUAH_PER_BAL = 50;
 
     /**
-     * Definisi master bahan baku asli dapur Mulia Sari:
+     * Definisi master bahan baku asli dapur Mulia Sari beserta kemasan & harga per kemasan sesuai buku owner:
      * - 12 bahan baku inti (`role => 'core'`) dipotong presisi sesuai resep per batch produksi.
      * - 2 bahan topping/isian (`role => 'topping'`) dipotong borongan di akhir hari via koreksi stok.
      *
-     * @var array<string, array{name: string, unit: string, base_per_bal: string, reorder_point: string, restock_bal: int, role: 'core'|'topping'}>
+     * @var array<string, array{name: string, unit: string, pack_unit: string, base_per_bal: string, unit_price: string, reorder_point: string, restock_bal: int, role: 'core'|'topping'}>
      */
     private const RAW_MATERIALS = [
         'BB-TPG' => [
             'name' => 'Tepung terigu',
             'unit' => 'kg',
+            'pack_unit' => 'Bal',
             'base_per_bal' => '25.000',
+            'unit_price' => '240000.00',
             'reorder_point' => '150.000',
             'restock_bal' => 10,
             'role' => 'core',
@@ -44,7 +47,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-GLA' => [
             'name' => 'Gula',
             'unit' => 'kg',
+            'pack_unit' => 'Sak',
             'base_per_bal' => '50.000',
+            'unit_price' => '895000.00',
             'reorder_point' => '50.000',
             'restock_bal' => 3,
             'role' => 'core',
@@ -52,7 +57,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-MNT' => [
             'name' => 'Mentega',
             'unit' => 'kg',
+            'pack_unit' => 'Dus',
             'base_per_bal' => '15.000',
+            'unit_price' => '315000.00',
             'reorder_point' => '30.000',
             'restock_bal' => 4,
             'role' => 'core',
@@ -60,7 +67,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-SP' => [
             'name' => 'SP',
             'unit' => 'gram',
+            'pack_unit' => 'Pail',
             'base_per_bal' => '5000.000',
+            'unit_price' => '700000.00',
             'reorder_point' => '2500.000',
             'restock_bal' => 2,
             'role' => 'core',
@@ -68,7 +77,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-GRM' => [
             'name' => 'Garam',
             'unit' => 'gram',
+            'pack_unit' => 'Bal',
             'base_per_bal' => '5000.000',
+            'unit_price' => '70000.00',
             'reorder_point' => '3000.000',
             'restock_bal' => 2,
             'role' => 'core',
@@ -76,15 +87,19 @@ class HistoricalProductionSeeder extends Seeder
         'BB-RGI' => [
             'name' => 'Ragi',
             'unit' => 'gram',
-            'base_per_bal' => '5000.000',
+            'pack_unit' => 'Dus',
+            'base_per_bal' => '10000.000',
+            'unit_price' => '740000.00',
             'reorder_point' => '4000.000',
-            'restock_bal' => 3,
+            'restock_bal' => 2,
             'role' => 'core',
         ],
         'BB-BKR' => [
             'name' => 'Bakerine',
             'unit' => 'gram',
-            'base_per_bal' => '2500.000',
+            'pack_unit' => 'Dus',
+            'base_per_bal' => '10000.000',
+            'unit_price' => '950000.00',
             'reorder_point' => '1200.000',
             'restock_bal' => 2,
             'role' => 'core',
@@ -92,7 +107,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-AIR' => [
             'name' => 'Air',
             'unit' => 'liter',
+            'pack_unit' => 'Galon',
             'base_per_bal' => '20.000',
+            'unit_price' => '0.00',
             'reorder_point' => '100.000',
             'restock_bal' => 12,
             'role' => 'core',
@@ -100,7 +117,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-SSU' => [
             'name' => 'Susu bubuk',
             'unit' => 'gram',
+            'pack_unit' => 'Sak',
             'base_per_bal' => '25000.000',
+            'unit_price' => '450000.00',
             'reorder_point' => '5000.000',
             'restock_bal' => 2,
             'role' => 'core',
@@ -108,7 +127,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-KD1' => [
             'name' => 'Kalsium D1',
             'unit' => 'gram',
+            'pack_unit' => 'Pak',
             'base_per_bal' => '1000.000',
+            'unit_price' => '48000.00',
             'reorder_point' => '200.000',
             'restock_bal' => 2,
             'role' => 'core',
@@ -116,7 +137,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-KD2' => [
             'name' => 'Kalsium D2',
             'unit' => 'gram',
+            'pack_unit' => 'Pak',
             'base_per_bal' => '2500.000',
+            'unit_price' => '120000.00',
             'reorder_point' => '1500.000',
             'restock_bal' => 2,
             'role' => 'core',
@@ -124,7 +147,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-KD3' => [
             'name' => 'Kalsium D3',
             'unit' => 'gram',
+            'pack_unit' => 'Pak',
             'base_per_bal' => '2500.000',
+            'unit_price' => '120000.00',
             'reorder_point' => '1500.000',
             'restock_bal' => 2,
             'role' => 'core',
@@ -132,7 +157,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-MSS' => [
             'name' => 'Cokelat Meses',
             'unit' => 'kg',
+            'pack_unit' => 'Dus',
             'base_per_bal' => '12.500',
+            'unit_price' => '185000.00',
             'reorder_point' => '30.000',
             'restock_bal' => 5,
             'role' => 'topping',
@@ -140,7 +167,9 @@ class HistoricalProductionSeeder extends Seeder
         'BB-SLI' => [
             'name' => 'Selai & Isian Kacang Hijau',
             'unit' => 'kg',
+            'pack_unit' => 'Bal',
             'base_per_bal' => '10.000',
+            'unit_price' => '320000.00',
             'reorder_point' => '25.000',
             'restock_bal' => 5,
             'role' => 'topping',
@@ -211,13 +240,15 @@ class HistoricalProductionSeeder extends Seeder
 
         $stock = app(StockService::class);
         $actor = $this->resolveActor();
+        $hasPackUnitColumn = Schema::hasColumn('items', 'pack_unit');
         $hasItemRatioColumn = Schema::hasColumn('items', 'conversion_ratio');
         $hasRecipeLineUnitColumn = Schema::hasColumn('recipe_lines', 'unit');
 
-        $materialItems = $this->ensureRawMaterials($hasItemRatioColumn);
+        $materialItems = $this->ensureRawMaterials($hasPackUnitColumn, $hasItemRatioColumn);
         $productBundles = $this->ensureProductsAndCoreRecipes(
             $actor,
             $materialItems,
+            $hasPackUnitColumn,
             $hasItemRatioColumn,
             $hasRecipeLineUnitColumn,
         );
@@ -351,9 +382,9 @@ class HistoricalProductionSeeder extends Seeder
     }
 
     /**
-     * @return array<string, array{item: object, config: array{name: string, unit: string, base_per_bal: string, reorder_point: string, restock_bal: int, role: 'core'|'topping'}}>
+     * @return array<string, array{item: object, config: array{name: string, unit: string, pack_unit: string, base_per_bal: string, unit_price: string, reorder_point: string, restock_bal: int, role: 'core'|'topping'}}>
      */
-    private function ensureRawMaterials(bool $hasRatioColumn): array
+    private function ensureRawMaterials(bool $hasPackUnitColumn, bool $hasRatioColumn): array
     {
         $now = now();
         $unitMap = DB::table('units')->pluck('id', 'symbol');
@@ -366,12 +397,15 @@ class HistoricalProductionSeeder extends Seeder
                 'name' => $config['name'],
                 'type' => 'RAW_MATERIAL',
                 'unit_id' => $unitId,
-                'unit_price' => 0,
+                'unit_price' => $config['unit_price'],
                 'is_active' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
 
+            if ($hasPackUnitColumn) {
+                $payload['pack_unit'] = $config['pack_unit'];
+            }
             if ($hasRatioColumn) {
                 $payload['conversion_ratio'] = $config['base_per_bal'];
             }
@@ -379,12 +413,25 @@ class HistoricalProductionSeeder extends Seeder
             DB::table('items')->insertOrIgnore($payload);
             $item = DB::table('items')->where('code', $code)->first();
 
-            if ($item && $item->name !== $config['name']) {
-                DB::table('items')->where('id', $item->id)->update([
-                    'name' => $config['name'],
-                    'updated_at' => $now,
-                ]);
-                $item = DB::table('items')->where('id', $item->id)->first();
+            if ($item) {
+                $updates = [];
+                if ($item->name !== $config['name']) {
+                    $updates['name'] = $config['name'];
+                }
+                if ($hasPackUnitColumn && ($item->pack_unit === null || trim((string) $item->pack_unit) === '')) {
+                    $updates['pack_unit'] = $config['pack_unit'];
+                }
+                if ($hasRatioColumn && bccomp((string) ($item->conversion_ratio ?? '1'), '1', 3) === 0 && bccomp($config['base_per_bal'], '1', 3) !== 0) {
+                    $updates['conversion_ratio'] = $config['base_per_bal'];
+                }
+                if ((float) ($item->unit_price ?? 0) <= 0.0 && (float) $config['unit_price'] > 0.0) {
+                    $updates['unit_price'] = $config['unit_price'];
+                }
+                if ($updates !== []) {
+                    $updates['updated_at'] = $now;
+                    DB::table('items')->where('id', $item->id)->update($updates);
+                    $item = DB::table('items')->where('id', $item->id)->first();
+                }
             }
 
             $result[$code] = [
@@ -397,18 +444,20 @@ class HistoricalProductionSeeder extends Seeder
     }
 
     /**
-     * @param  array<string, array{item: object, config: array{name: string, unit: string, base_per_bal: string, reorder_point: string, restock_bal: int, role: 'core'|'topping'}}>  $materials
+     * @param  array<string, array{item: object, config: array{name: string, unit: string, pack_unit: string, base_per_bal: string, unit_price: string, reorder_point: string, restock_bal: int, role: 'core'|'topping'}}>  $materials
      * @return array<string, array{item: object, recipe_id: int, normalized_recipe: array<int, string>, config: array{name: string, buah_per_bal: int, batch_yield_buah: int, weekday_bal_range: array{int, int}, core_recipe: array<string, array{qty: string, unit: string}>}}>
      */
     private function ensureProductsAndCoreRecipes(
         User $actor,
         array $materials,
+        bool $hasPackUnitColumn,
         bool $hasRatioColumn,
         bool $hasRecipeLineUnitColumn,
     ): array {
         $buahUnitId = (int) DB::table('units')->where('symbol', 'buah')->value('id');
         $now = now();
         $bundles = [];
+        $displayProductRatio = (string) InventoryController::BUAH_PER_BAL;
 
         foreach (self::PRODUCTS as $code => $config) {
             $payload = [
@@ -422,19 +471,32 @@ class HistoricalProductionSeeder extends Seeder
                 'updated_at' => $now,
             ];
 
+            if ($hasPackUnitColumn) {
+                $payload['pack_unit'] = 'Bal';
+            }
             if ($hasRatioColumn) {
-                $payload['conversion_ratio'] = $config['buah_per_bal'];
+                $payload['conversion_ratio'] = $displayProductRatio;
             }
 
             DB::table('items')->insertOrIgnore($payload);
             $product = DB::table('items')->where('code', $code)->first();
 
-            if ($product && $product->name !== $config['name']) {
-                DB::table('items')->where('id', $product->id)->update([
-                    'name' => $config['name'],
-                    'updated_at' => $now,
-                ]);
-                $product = DB::table('items')->where('id', $product->id)->first();
+            if ($product) {
+                $updates = [];
+                if ($product->name !== $config['name']) {
+                    $updates['name'] = $config['name'];
+                }
+                if ($hasPackUnitColumn && ($product->pack_unit === null || trim((string) $product->pack_unit) === '')) {
+                    $updates['pack_unit'] = 'Bal';
+                }
+                if ($hasRatioColumn && bccomp((string) ($product->conversion_ratio ?? '1'), '1', 3) === 0) {
+                    $updates['conversion_ratio'] = $displayProductRatio;
+                }
+                if ($updates !== []) {
+                    $updates['updated_at'] = $now;
+                    DB::table('items')->where('id', $product->id)->update($updates);
+                    $product = DB::table('items')->where('id', $product->id)->first();
+                }
             }
 
             // Konversi seluruh baris resep ke satuan dasar item masing-masing secara presisi menggunakan BCMath.
@@ -847,9 +909,7 @@ class HistoricalProductionSeeder extends Seeder
 
     private function convertBalToBuah(object $item, int $balQty, int $defaultBuahPerBal): int
     {
-        $ratio = (int) round((float) $this->resolveRatio($item, (string) $defaultBuahPerBal));
-
-        return $balQty * max(1, $ratio);
+        return $balQty * max(1, $defaultBuahPerBal);
     }
 
     private function convertBalToBaseUnit(object $item, string $balQty, string $defaultBasePerBal): string
