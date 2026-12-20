@@ -1,13 +1,14 @@
 @extends('layout')
 @section('title', $debt ? 'Ubah Catatan Keuangan' : 'Tambah Catatan Keuangan')
 @section('content')
+@php($backUrl = $selectedPartner ? route('debts.partners.show', $selectedPartner) : route('debts.index'))
 <div class="mb-6 flex flex-col gap-4 border-b border-stone-200/80 pb-5 sm:flex-row sm:items-end sm:justify-between">
     <div>
         <h1 class="font-display text-2xl font-bold tracking-tight text-[#20345B] sm:text-3xl text-balance">{{ $debt ? 'Ubah catatan keuangan' : 'Tambah catatan keuangan' }}</h1>
-        <p class="mt-1.5 text-sm text-slate-600 text-pretty">{{ $debt ? 'Perbarui nominal, jatuh tempo, atau status pelunasan.' : 'Catat hutang atau piutang baru bersama pengepul atau rekanan.' }}</p>
+        <p class="mt-1.5 text-sm text-slate-600 text-pretty">{{ $debt ? 'Perbarui nominal, jatuh tempo, atau status pelunasan.' : 'Catat hutang atau piutang baru untuk pengepul atau rekan.' }}</p>
     </div>
-    <a href="{{ route('debts.index') }}" class="inline-flex w-fit items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
-        Kembali ke Buku Keuangan
+    <a href="{{ $backUrl }}" class="inline-flex w-fit items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">
+        Kembali
     </a>
 </div>
 
@@ -20,7 +21,24 @@
             @endif
 
             <div class="space-y-5 p-6 sm:p-7">
-                <x-field name="partner_name" label="Nama pengepul / rekan" :value="$debt->partner_name ?? ''" maxlength="255" autocomplete="off" placeholder="Contoh: Pengepul Pak Budi…"/>
+                @if($partners->isEmpty())
+                    <div role="status" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-500/20">
+                        Belum ada pengepul/rekan terdaftar. <a href="{{ route('debts.partners.create') }}" class="font-semibold underline">Tambahkan pengepul dulu</a>, lalu kembali ke halaman ini.
+                    </div>
+                @endif
+                <div class="space-y-1.5">
+                    <label for="partner_id" class="block text-sm font-semibold text-slate-800">Pengepul / rekan <span class="text-amber-700" aria-hidden="true">*</span></label>
+                    <select id="partner_id" name="partner_id" required class="block h-11 w-full cursor-pointer rounded-md border {{ $errors->has('partner_id') ? 'border-red-400 bg-red-50/40' : 'border-gray-300 bg-white' }} px-3.5 text-base text-slate-900 shadow-sm transition-colors focus:border-[#20345B] focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-[#F6C453]/45 sm:text-sm">
+                        <option value="" disabled @selected(! old('partner_id', $selectedPartner))>Pilih pengepul / rekan…</option>
+                        @foreach($partners as $option)
+                            <option value="{{ $option->id }}" @selected((int) old('partner_id', $selectedPartner) === (int) $option->id)>{{ $option->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('partner_id')
+                        <small role="alert" class="mt-1 block text-xs font-medium text-red-700">{{ $message }}</small>
+                    @enderror
+                    <p class="text-xs text-slate-500">Rekan belum terdaftar? <a href="{{ route('debts.partners.create') }}" class="font-semibold text-[#20345B] hover:underline">Tambah pengepul / rekan baru</a></p>
+                </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="space-y-1.5">
@@ -53,7 +71,7 @@
             </div>
 
             <div class="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 bg-stone-50/70 px-6 py-4 sm:px-7">
-                <a href="{{ route('debts.index') }}" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">Batal</a>
+                <a href="{{ $backUrl }}" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-400 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/35">Batal</a>
                 <button type="submit" class="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center rounded-xl bg-[#20345B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#162440] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B] focus-visible:ring-offset-2">
                     {{ $debt ? 'Simpan perubahan' : 'Simpan catatan' }}
                 </button>
