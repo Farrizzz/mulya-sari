@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MasterController;
+use App\Http\Controllers\PartnerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/masuk', fn () => view('login'))->middleware('guest')->name('login');
@@ -25,6 +26,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/riwayat', [InventoryController::class, 'history'])->name('history');
     Route::get('/keuangan', [DebtController::class, 'index'])->name('debts.index');
     Route::get('/keuangan/tambah', [DebtController::class, 'create'])->name('debts.create');
+    Route::get('/keuangan/rekan/tambah', [PartnerController::class, 'create'])->name('debts.partners.create');
+    Route::post('/keuangan/rekan', [PartnerController::class, 'store'])->name('debts.partners.store');
+    Route::get('/keuangan/rekan/{id}', [PartnerController::class, 'show'])->whereNumber('id')->name('debts.partners.show');
+    Route::get('/keuangan/rekan/{id}/ubah', [PartnerController::class, 'edit'])->whereNumber('id')->name('debts.partners.edit');
+    Route::put('/keuangan/rekan/{id}', [PartnerController::class, 'update'])->whereNumber('id')->name('debts.partners.update');
+    Route::delete('/keuangan/rekan/{id}', [PartnerController::class, 'destroy'])->whereNumber('id')->name('debts.partners.destroy');
     Route::post('/keuangan', [DebtController::class, 'store'])->name('debts.store');
     Route::get('/keuangan/{id}/ubah', [DebtController::class, 'edit'])->whereNumber('id')->name('debts.edit');
     Route::put('/keuangan/{id}', [DebtController::class, 'update'])->whereNumber('id')->name('debts.update');
