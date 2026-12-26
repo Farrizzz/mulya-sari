@@ -25,7 +25,7 @@ class ExportMlDataCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Ekspor dataset harian pemakaian 6 bahan baku utama Mulia Sari ke CSV untuk pelatihan XGBoost';
+    protected $description = 'Ekspor dataset harian pemakaian 6 bahan baku utama ke CSV untuk pelatihan XGBoost';
 
     /**
      * Jalankan ekstraksi dan ekspor CSV dataset Machine Learning.

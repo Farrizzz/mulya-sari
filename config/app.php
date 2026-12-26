@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Persediaan Mulia Sari'),
+    'name' => env('APP_NAME', 'Adoniq'),
 
     /*
     |--------------------------------------------------------------------------

@@ -42,4 +42,4 @@ Artisan::command('akun:buat {email} {nama} {peran=owner} {--koreksi}', function 
     $this->line("Kata sandi: {$password}");
 
     return 0;
-})->purpose('Buat satu-satunya akun pemilik Mulia Sari dan tampilkan kata sandinya sekali');
+})->purpose('Buat satu-satunya akun pemilik usaha dan tampilkan kata sandinya sekali');

@@ -73,7 +73,7 @@ class StockService
             }
             $preview = $this->prepare($data, true);
             $now = now();
-            $id = DB::table('stock_transactions')->insertGetId(['reference' => 'MS-'.strtoupper(Str::random(12)), 'idempotency_key' => $data['idempotency_key'], 'request_hash' => $hash, 'type' => $data['type'], 'status' => 'POSTED', 'occurred_at' => $data['occurred_at'], 'reason' => $data['reason'], 'original_id' => $data['original_id'] ?? null, 'created_by' => $user->id, 'created_at' => $now, 'updated_at' => $now]);
+            $id = DB::table('stock_transactions')->insertGetId(['reference' => 'ADQ-'.strtoupper(Str::random(12)), 'idempotency_key' => $data['idempotency_key'], 'request_hash' => $hash, 'type' => $data['type'], 'status' => 'POSTED', 'occurred_at' => $data['occurred_at'], 'reason' => $data['reason'], 'original_id' => $data['original_id'] ?? null, 'created_by' => $user->id, 'created_at' => $now, 'updated_at' => $now]);
             if ($data['type'] === 'production') {
                 DB::table('production_batches')->insert(['transaction_id' => $id, 'batch_reference' => $data['batch_reference'], 'recipe_id' => $data['recipe_id'], 'product_id' => $preview['recipe']->product_id, 'actual_output' => (int) $data['output'], 'created_at' => $now, 'updated_at' => $now]);
             }
@@ -218,10 +218,11 @@ class StockService
             }
             // Integer division/remainder yields an exact ceiling, even for a repeating rational fraction.
             $factor = bcpow('10', (string) $item->scale, 0);
-            $consumption = $totalOutput > 0 ? $used[$line->item_id] : $line->quantity;
-            $numerator = bcmul(bcmul($quantity, (string) $consumption, 3), $factor, 3);
+            $normalizedLineQty = $this->normalizeRecipeLineToBaseQuantity($line, $item);
+            $consumption = $totalOutput > 0 ? ($used[$line->item_id] ?? '0') : $normalizedLineQty;
+            $numerator = bcmul(bcmul($quantity, (string) $consumption, 6), $factor, 6);
             $ticks = bcdiv($numerator, $basis, 0);
-            if (bccomp(bcmul($ticks, $basis, 3), $numerator, 3) < 0) {
+            if (bccomp(bcmul($ticks, $basis, 6), $numerator, 6) < 0) {
                 $ticks = bcadd($ticks, '1', 0);
             }
             $need = bcdiv($ticks, $factor, $item->scale);
@@ -235,6 +236,167 @@ class StockService
         }
 
         return ['recipe' => $recipe, 'product' => $product, 'quantity' => $quantity, 'lines' => $result];
+    }
+
+    /**
+     * Ambil metadata bahan resep yang sudah dinormalisasi ke satuan dasar stok masing-masing barang.
+     *
+     * @return array{
+     *     recipe: object|null,
+     *     materials: array<int, array{
+     *         item_id: int,
+     *         raw_quantity: string,
+     *         raw_unit: string,
+     *         base_quantity: string,
+     *         base_quantity_exact: string,
+     *         base_unit: string,
+     *         scale: int
+     *     }>
+     * }
+     */
+    public function recipeMaterialsForForm(int $recipeId): array
+    {
+        if ($recipeId <= 0) {
+            return ['recipe' => null, 'materials' => []];
+        }
+
+        $recipe = DB::table('recipes')->find($recipeId);
+        if (! $recipe) {
+            return ['recipe' => null, 'materials' => []];
+        }
+
+        $items = $this->items()->keyBy('id');
+        $lines = DB::table('recipe_lines')->where('recipe_id', $recipeId)->get();
+        $materials = [];
+
+        foreach ($lines as $line) {
+            $itemId = (int) $line->item_id;
+            $item = $items[$itemId] ?? null;
+            if (! $item) {
+                continue;
+            }
+
+            $exactBase = $this->normalizeRecipeLineToBaseQuantity($line, $item);
+            $roundedBase = $this->roundHalfUpBcMath($exactBase, 3);
+            $rawUnit = isset($line->unit) && trim((string) $line->unit) !== ''
+                ? trim((string) $line->unit)
+                : (string) $item->symbol;
+            $scale = ($item->type === 'BREAD' || $item->symbol === 'buah')
+                ? 0
+                : (int) ($item->scale ?? 3);
+
+            $materials[$itemId] = [
+                'item_id' => $itemId,
+                'raw_quantity' => bcadd((string) $line->quantity, '0', 3),
+                'raw_unit' => $rawUnit,
+                'base_quantity' => $roundedBase,
+                'base_quantity_exact' => $exactBase,
+                'base_unit' => (string) $item->symbol,
+                'scale' => $scale,
+            ];
+        }
+
+        return ['recipe' => $recipe, 'materials' => $materials];
+    }
+
+    /**
+     * Hitung takaran pemakaian bahan baku otomatis berdasarkan jumlah output aktual (buah) terhadap hasil acuan resep.
+     *
+     * @return array<int, string>
+     */
+    public function autofillProductionMaterials(int $recipeId, int $actualOutputBuah): array
+    {
+        if ($recipeId <= 0 || $actualOutputBuah <= 0) {
+            return [];
+        }
+
+        $meta = $this->recipeMaterialsForForm($recipeId);
+        if (! $meta['recipe'] || (int) $meta['recipe']->yield_qty <= 0) {
+            return [];
+        }
+
+        $yieldBuah = (string) ((int) $meta['recipe']->yield_qty);
+        $outputStr = (string) $actualOutputBuah;
+        $autofilled = [];
+
+        foreach ($meta['materials'] as $itemId => $mat) {
+            $scale = $mat['scale'];
+            $numerator = bcmul($mat['base_quantity_exact'], $outputStr, 8);
+            $rawQuota = bcdiv($numerator, $yieldBuah, 8);
+            $rounded = $this->roundHalfUpBcMath($rawQuota, $scale);
+
+            $minPositive = $scale === 0 ? '1' : '0.'.str_repeat('0', $scale - 1).'1';
+            if (bccomp($rounded, $minPositive, $scale) < 0) {
+                $rounded = $minPositive;
+            }
+
+            $autofilled[$itemId] = $this->formatInputQuantity($rounded, $scale);
+        }
+
+        return $autofilled;
+    }
+
+    /**
+     * Konversi nilai takaran pada baris resep ke satuan dasar stok barang secara presisi (6 desimal BCMath).
+     */
+    public function normalizeRecipeLineToBaseQuantity(object $line, object $item): string
+    {
+        $qty = bcadd((string) $line->quantity, '0', 6);
+        $toUnit = mb_strtolower(trim((string) ($item->symbol ?? '')));
+        $rawFromUnit = isset($line->unit) ? trim((string) $line->unit) : '';
+        $fromUnit = $rawFromUnit !== '' ? mb_strtolower($rawFromUnit) : $toUnit;
+
+        if ($fromUnit === '' || $toUnit === '' || $fromUnit === $toUnit) {
+            return $qty;
+        }
+
+        if (($fromUnit === 'gram' && $toUnit === 'kg') || ($fromUnit === 'ml' && $toUnit === 'liter')) {
+            return bcdiv($qty, '1000', 6);
+        }
+
+        if (($fromUnit === 'kg' && $toUnit === 'gram') || ($fromUnit === 'liter' && $toUnit === 'ml')) {
+            return bcmul($qty, '1000', 6);
+        }
+
+        $rawRatio = (string) ($item->conversion_ratio ?? '1');
+        $ratio = is_numeric($rawRatio) && bccomp($rawRatio, '0', 3) > 0
+            ? bcadd($rawRatio, '0', 6)
+            : '1.000000';
+
+        if ($fromUnit === 'bal' && $toUnit !== 'bal') {
+            return bcmul($qty, $ratio, 6);
+        }
+
+        if ($toUnit === 'bal' && $fromUnit !== 'bal' && bccomp($ratio, '0', 6) > 0) {
+            return bcdiv($qty, $ratio, 6);
+        }
+
+        return $qty;
+    }
+
+    private function roundHalfUpBcMath(string $value, int $scale): string
+    {
+        $workScale = $scale + 4;
+        $normalized = bcadd($value, '0', $workScale);
+        $offset = $scale === 0 ? '0.5' : '0.'.str_repeat('0', $scale).'5';
+
+        if (bccomp($normalized, '0', $workScale) < 0) {
+            return bcsub($normalized, $offset, $scale);
+        }
+
+        return bcadd($normalized, $offset, $scale);
+    }
+
+    private function formatInputQuantity(string $rounded, int $scale): string
+    {
+        if ($scale <= 0 || ! str_contains($rounded, '.')) {
+            return $rounded;
+        }
+
+        [$intPart, $fracPart] = explode('.', $rounded, 2);
+        $trimmedFrac = rtrim($fracPart, '0');
+
+        return $trimmedFrac !== '' ? $intPart.','.$trimmedFrac : $intPart;
     }
 
     /**

@@ -138,7 +138,7 @@ def train_all_models(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Latih model XGBoost untuk 6 bahan utama Mulia Sari.")
+    parser = argparse.ArgumentParser(description="Latih model XGBoost untuk 6 bahan utama Adoniq.")
     parser.add_argument("--csv", type=Path, default=None, help="Path ke pemakaian_bahan_utama.csv")
     parser.add_argument("--output-dir", type=Path, default=None, help="Folder output model JSON")
     parser.add_argument("--plot", action="store_true", help="Tampilkan grafik evaluasi matplotlib")

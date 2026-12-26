@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#FAF8F4">
-    <title>@yield('title', 'Stok') · Mulia Sari</title>
-    <link rel="icon" href="{{ asset('logo.png') }}">
+    <title>@yield('title', 'Stok') · {{ config('app.name', 'Adoniq') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,17 +39,9 @@
         <aside id="app-sidebar" class="sticky top-0 z-30 bg-white text-slate-600 border-b border-stone-200/80 lg:border-b-0 lg:border-r lg:border-stone-200/80 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col">
             <div class="flex items-center justify-between gap-3 bg-white px-4 py-3 sm:px-5 lg:border-b lg:border-stone-100 lg:px-6 lg:py-5">
                 <a href="{{ route('stock') }}" class="group flex min-w-0 items-center gap-3 rounded-md no-underline hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20345B]/40">
-                    <img
-                        src="{{ asset('logo.png') }}"
-                        onerror="this.onerror=null;this.src='{{ asset('images/logo-mulia-sari.webp') }}';"
-                        alt="Logo Mulia Sari"
-                        width="48"
-                        height="44"
-                        fetchpriority="high"
-                        class="h-9 w-10 sm:h-11 sm:w-12 shrink-0 bg-transparent object-contain mix-blend-multiply"
-                    >
+                    <x-brand-mark class="h-9 w-9 sm:h-10 sm:w-10 shrink-0" />
                     <span class="min-w-0">
-                        <span translate="no" class="block font-display text-lg sm:text-xl font-bold leading-tight tracking-tight text-[#20345B]">Mulia Sari</span>
+                        <span translate="no" class="block font-display text-lg sm:text-xl font-bold leading-tight tracking-tight text-[#20345B]">{{ config('app.name', 'Adoniq') }}</span>
                         <span class="block truncate text-xs font-medium text-slate-500 lg:hidden">@yield('title', 'Stok')</span>
                         <span class="hidden truncate text-xs font-medium text-slate-500 lg:block">Sistem Produksi Roti &amp; Pia</span>
                     </span>
@@ -149,14 +141,21 @@
                     @endif
                 </nav>
 
+                @php
+                    $rawUserName = trim((string) auth()->user()->name);
+                    $displayUserName = in_array(mb_strtolower($rawUserName), ['pemilik mulia sari', 'pemilik mulya sari', 'mulia sari', 'mulya sari'], true)
+                        ? 'Pemilik Usaha'
+                        : str_ireplace(['Mulia Sari', 'Mulya Sari'], 'Usaha', $rawUserName);
+                    $roleLabel = auth()->user()->role === 'owner' ? 'Pemilik Usaha' : 'Staf Produksi';
+                @endphp
                 <div class="mt-5 border-t border-stone-200/80 pt-4">
                     <div class="flex items-center gap-3 px-3">
                         <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-sm font-bold text-[#20345B]" aria-hidden="true">
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            {{ strtoupper(substr($displayUserName, 0, 1)) }}
                         </span>
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-semibold text-slate-800">{{ str_ireplace('Mulya Sari', 'Mulia Sari', auth()->user()->name) }}</p>
-                            <p class="text-xs text-slate-600">Pemilik Mulia Sari</p>
+                            <p class="truncate text-sm font-semibold text-slate-800">{{ $displayUserName }}</p>
+                            <p class="text-xs text-slate-600">{{ $roleLabel }}</p>
                         </div>
                     </div>
                     <form action="{{ route('logout') }}" method="post" class="mt-3 px-3">
@@ -211,7 +210,7 @@
         <header class="hidden lg:block sticky top-0 z-20 border-b border-stone-200/70 bg-[#FAF8F4]/90 backdrop-blur">
             <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 text-sm sm:px-6 lg:px-10">
                 <div class="flex min-w-0 items-center gap-2">
-                    <span translate="no" class="font-medium text-slate-500">Mulia Sari</span>
+                    <span translate="no" class="font-medium text-slate-500">{{ config('app.name', 'Adoniq') }}</span>
                     <span class="text-stone-300" aria-hidden="true">/</span>
                     <strong class="truncate font-semibold text-[#20345B]">@yield('title', 'Stok')</strong>
                 </div>

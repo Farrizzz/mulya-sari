@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#FAF8F4">
-    <title>Masuk · Mulia Sari</title>
-    <link rel="icon" type="image/webp" href="{{ asset('images/logo-mulia-sari.webp') }}">
-    <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
+    <title>Masuk · {{ config('app.name', 'Adoniq') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,7 +31,7 @@
 
                     <div class="order-1 min-w-0 lg:order-2">
                         <p translate="no" class="font-display text-2xl font-bold leading-tight tracking-tight text-[#20345B] sm:text-[1.75rem]">
-                            Mulia Sari
+                            {{ config('app.name', 'Adoniq') }}
                         </p>
                         <p class="mt-0.5 text-xs font-semibold text-[#20345B]/90 sm:mt-1 sm:text-sm">
                             Sistem Produksi Roti &amp; Pia
@@ -45,7 +44,7 @@
 
                 <div class="hidden w-full pt-7 lg:block">
                     <div class="border-t border-[#20345B]/15 pt-3.5 text-xs font-semibold text-[#20345B]/80">
-                        Buku Persediaan &amp; Produksi Internal
+                        Buku Persediaan, Produksi &amp; Kas Usaha
                     </div>
                     <div class="mt-4 h-1.5 w-full border-y border-[#20345B]/25" aria-hidden="true"></div>
                 </div>
@@ -58,7 +57,7 @@
                         Masuk
                     </h1>
                     <p class="mt-1.5 text-sm leading-relaxed text-slate-500 text-pretty">
-                        Gunakan akun pemilik Mulia Sari untuk membuka catatan persediaan, produksi, dan keuangan.
+                        Gunakan akun pemilik usaha untuk membuka catatan persediaan, produksi, dan keuangan.
                     </p>
 
                     @if(session('success'))
@@ -76,7 +75,7 @@
                             autocomplete="username"
                             autocapitalize="none"
                             spellcheck="false"
-                            placeholder="nama@muliasari.com…"
+                            placeholder="pemilik@adoniq.id…"
                             :aria-invalid="$errors->has('email') ? 'true' : 'false'"
                         />
 
@@ -133,7 +132,7 @@
                     </form>
 
                     <p class="mt-5 text-xs leading-relaxed text-slate-400">
-                        Akses sistem dibatasi khusus untuk akun pemilik Mulia Sari.
+                        Akses sistem dibatasi khusus untuk akun pemilik usaha terdaftar.
                     </p>
                 </div>
             </section>

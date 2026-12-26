@@ -102,5 +102,5 @@
     </div>
 </section>
 
-<p class="mt-4 text-xs text-slate-500">Halaman ini hanya dapat diakses akun Pemilik. Rekan yang masih punya tagihan tampil lebih dulu berdasarkan jatuh tempo terdekat.</p>
+<p class="mt-4 text-xs text-slate-500">Halaman ini hanya dapat diakses akun Pemilik Usaha. Rekan yang masih punya tagihan tampil lebih dulu berdasarkan jatuh tempo terdekat.</p>
 @endsection

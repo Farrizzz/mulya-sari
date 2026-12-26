@@ -27,7 +27,7 @@ class HistoricalProductionSeeder extends Seeder
     private const DEFAULT_PRODUCT_BUAH_PER_BAL = 50;
 
     /**
-     * Definisi master bahan baku asli dapur Mulia Sari beserta kemasan & harga per kemasan sesuai buku owner:
+     * Definisi master bahan baku dapur produksi beserta kemasan & harga per kemasan sesuai buku pemilik usaha:
      * - 12 bahan baku inti (`role => 'core'`) dipotong presisi sesuai resep per batch produksi.
      * - 2 bahan topping/isian (`role => 'topping'`) dipotong borongan di akhir hari via koreksi stok.
      *
@@ -177,7 +177,7 @@ class HistoricalProductionSeeder extends Seeder
     ];
 
     /**
-     * Definisi produk jadi beserta takaran bahan baku inti asli Mulia Sari:
+     * Definisi produk jadi beserta takaran bahan baku inti roti dan pia:
      * - Roti Dasar: 1 bal adonan = 1.200 buah (24 Bal kemasan @ 50 buah).
      * - Pia Kacang Hijau (placeholder): 1/2 bal adonan = 600 buah (12 Bal kemasan @ 50 buah).
      *
@@ -369,9 +369,9 @@ class HistoricalProductionSeeder extends Seeder
         }
 
         $user = new User([
-            'name' => (string) env('DEMO_OWNER_NAME', 'Pemilik Mulia Sari'),
-            'email' => (string) env('DEMO_OWNER_EMAIL', 'pemilik@muliasari.test'),
-            'password' => Hash::make((string) env('DEMO_OWNER_PASSWORD', 'MuliaSari2026!')),
+            'name' => (string) env('DEMO_OWNER_NAME', 'Pemilik Usaha'),
+            'email' => (string) env('DEMO_OWNER_EMAIL', 'pemilik@adoniq.test'),
+            'password' => Hash::make((string) env('DEMO_OWNER_PASSWORD', 'Adoniq2026!')),
         ]);
         $user->role = 'owner';
         $user->is_active = true;

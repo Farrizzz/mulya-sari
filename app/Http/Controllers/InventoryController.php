@@ -41,6 +41,9 @@ class InventoryController extends Controller
         }
         $recipes = $this->recipes();
         $selected = (int) old('recipe_id', $r->query('recipe_id', $recipes->first()->id ?? 0));
+        $recipeMeta = $isDailyProduction && $selected > 0
+            ? $stock->recipeMaterialsForForm($selected)
+            : ['recipe' => null, 'materials' => []];
 
         return view('transaction', [
             'type' => $type,
@@ -49,7 +52,9 @@ class InventoryController extends Controller
             'items' => $stock->items(),
             'recipes' => $recipes,
             'selected' => $selected,
-            'materialIds' => DB::table('recipe_lines')->where('recipe_id', $selected)->pluck('item_id')->all(),
+            'selectedRecipe' => $recipeMeta['recipe'],
+            'recipeMaterials' => $recipeMeta['materials'],
+            'materialIds' => array_keys($recipeMeta['materials']),
             'key' => (string) Str::uuid(),
             'dispatchKey' => (string) Str::uuid(),
             'buahPerBal' => self::BUAH_PER_BAL,
@@ -71,7 +76,22 @@ class InventoryController extends Controller
                 'dispatch_idempotency_key' => 'nullable|uuid',
             ]);
             // Konversi input Jumlah (Bal) menjadi satuan dasar Buah (1 Bal = BUAH_PER_BAL Buah).
-            $rawInput['output'] = (string) ((int) $daily['output_bal'] * self::BUAH_PER_BAL);
+            $outputBuah = (int) $daily['output_bal'] * self::BUAH_PER_BAL;
+            $rawInput['output'] = (string) $outputBuah;
+
+            // Isi otomatis bahan baku yang dikosongkan berdasarkan proporsi hasil terhadap acuan resep.
+            $autoMaterials = $stock->autofillProductionMaterials((int) ($rawInput['recipe_id'] ?? 0), $outputBuah);
+            if ($autoMaterials !== []) {
+                $submittedMaterials = is_array($rawInput['materials'] ?? null) ? $rawInput['materials'] : [];
+                foreach ($autoMaterials as $matItemId => $autoQty) {
+                    $existingVal = $submittedMaterials[$matItemId] ?? null;
+                    if ($existingVal === null || (is_scalar($existingVal) && trim((string) $existingVal) === '')) {
+                        $submittedMaterials[$matItemId] = $autoQty;
+                    }
+                }
+                $rawInput['materials'] = $submittedMaterials;
+            }
+
             $dispatchArea = trim((string) ($daily['dispatch_area'] ?? ''));
             if ($dispatchArea !== '') {
                 Access::authorize($r->user(), 'dispatch');
@@ -112,10 +132,14 @@ class InventoryController extends Controller
         $token = (string) Str::uuid();
         // Bound session growth and retain recent tokens so successful confirmations can be retried.
         $pending = collect($r->session()->get('confirmations', []))->filter(fn ($p) => $p['expires'] >= time())->take(-19)->all();
+        $formInput = $r->except('_token');
+        if (isset($rawInput['materials']) && is_array($rawInput['materials'])) {
+            $formInput['materials'] = $rawInput['materials'];
+        }
         $pending[$token] = [
             'data' => $data,
             'dispatch_data' => $dispatchData,
-            'form_input' => $r->except('_token'),
+            'form_input' => $formInput,
             'expires' => time() + 1800,
         ];
         $r->session()->put('confirmations', $pending);

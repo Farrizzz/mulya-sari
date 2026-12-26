@@ -9,7 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent
 FEATURES = ["hari_dalam_minggu", "is_weekend", "lag_1_hari", "lag_7_hari"]
 MODELS: dict[str, xgb.Booster] = {}
 
-app = FastAPI(title="Mulia Sari ML Engine")
+app = FastAPI(title="Adoniq ML Engine")
 
 
 class StockRequest(BaseModel):
